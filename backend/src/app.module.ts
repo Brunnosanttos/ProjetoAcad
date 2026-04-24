@@ -1,0 +1,21 @@
+import { Module } from '@nestjs/common';
+import { AppController } from './app.controller';
+import { AppService } from './app.service';
+import { AuthModule } from './auth/auth.module';
+import { UsersModule } from './users/users.module';
+import { AlunosModule } from './alunos/alunos.module';
+import { TreinosModule } from './treinos/treinos.module';
+import { DietasModule } from './dietas/dietas.module';
+import { EvolucaoModule } from './evolucao/evolucao.module';
+import { ExerciciosModule } from './exercicios/exercicios.module';
+import { PrismaService } from './prisma/prisma.service';
+import { PrismaModule } from './prisma/prisma.module';
+
+import { UploadsController } from './uploads/uploads.controller';
+
+@Module({
+  imports: [AuthModule, UsersModule, AlunosModule, TreinosModule, DietasModule, EvolucaoModule, ExerciciosModule, PrismaModule],
+  controllers: [AppController, UploadsController],
+  providers: [AppService, PrismaService],
+})
+export class AppModule {}

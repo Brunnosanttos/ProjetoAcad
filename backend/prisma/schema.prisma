@@ -1,0 +1,148 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model User {
+  id         String   @id @default(uuid())
+  name       String
+  email      String   @unique
+  password   String
+  type       String   // "PERSONAL" | "ALUNO"
+  plan_type  String   @default("FREE") // "FREE" | "PREMIUM"
+  avatar_url String?
+  created_at DateTime @default(now())
+
+  // Relationships
+  personal   Personal?
+  aluno      Aluno?
+
+  @@map("users")
+}
+
+model Personal {
+  id      String @id @default(uuid())
+  user_id String @unique
+  user    User   @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  alunos     Aluno[]
+  treinos    Treino[]
+  exercicios Exercicio[]
+
+  @@map("personals")
+}
+
+model Aluno {
+  id          String   @id @default(uuid())
+  user_id     String   @unique
+  personal_id String
+  
+  objetivo    String?
+  peso_atual  Float    @default(0)
+  bf_atual    Float    @default(0)
+  
+  user        User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  personal    Personal @relation(fields: [personal_id], references: [id])
+
+  dietas      Dieta[]
+  evolucoes   Evolucao[]
+
+  @@map("alunos")
+}
+
+model Treino {
+  id          String   @id @default(uuid())
+  personal_id String
+  nome        String
+  descricao   String?
+  
+  personal    Personal @relation(fields: [personal_id], references: [id], onDelete: Cascade)
+  exercicios  TreinoExercicio[]
+
+  @@map("treinos")
+}
+
+model Exercicio {
+  id          String   @id @default(uuid())
+  nome        String
+  descricao   String?
+  video_url   String?
+  personal_id String?  // null = global (default), set = only visible to this personal
+
+  treinos     TreinoExercicio[]
+  personal    Personal? @relation(fields: [personal_id], references: [id], onDelete: Cascade)
+
+  @@map("exercicios")
+}
+
+model TreinoExercicio {
+  id           String @id @default(uuid())
+  treino_id    String
+  exercicio_id String
+  series       Int
+  repeticoes   String // e.g., "10-12" or "15"
+  carga        String? // e.g., "50kg"
+
+  treino       Treino    @relation(fields: [treino_id], references: [id], onDelete: Cascade)
+  exercicio    Exercicio @relation(fields: [exercicio_id], references: [id])
+
+  @@map("treino_exercicios")
+}
+
+model Dieta {
+  id       String @id @default(uuid())
+  aluno_id String
+
+  aluno    Aluno  @relation(fields: [aluno_id], references: [id], onDelete: Cascade)
+  alimentos DietaAlimento[]
+
+  @@map("dietas")
+}
+
+model Alimento {
+  id          String @id @default(uuid())
+  nome        String
+  calorias    Float
+  proteina    Float
+  carboidrato Float
+  gordura     Float
+  source      String // "nutritionix", "edamam", or "local"
+
+  dietas      DietaAlimento[]
+
+  @@map("alimentos")
+}
+
+model DietaAlimento {
+  id          String @id @default(uuid())
+  dieta_id    String
+  alimento_id String
+  quantidade  Float  // em gramas
+
+  dieta       Dieta    @relation(fields: [dieta_id], references: [id], onDelete: Cascade)
+  alimento    Alimento @relation(fields: [alimento_id], references: [id])
+
+  @@map("dieta_alimentos")
+}
+
+model Evolucao {
+  id       String   @id @default(uuid())
+  aluno_id String
+  peso     Float
+  medidas  Json?    // Optional JSON for multiple body measurements
+  fotos    Json?    // Array of image URLs
+  observacoes String?
+  data     DateTime @default(now())
+
+  aluno    Aluno    @relation(fields: [aluno_id], references: [id], onDelete: Cascade)
+
+  @@map("evolucao")
+}
