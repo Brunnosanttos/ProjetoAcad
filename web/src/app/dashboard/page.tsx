@@ -14,18 +14,25 @@ export default function Dashboard() {
         const user = JSON.parse(localStorage.getItem('user') || '{}');
         const personalId = user.personal?.id;
 
-        // Fetch students to count real data
-        const resAlunos = await fetch(`http://localhost:3001/alunos?personal_id=${personalId}`, {
-          headers: { 'Authorization': `Bearer ${token}` }
-        });
+        // Fetch data in parallel
+        const [resAlunos, resTreinos] = await Promise.all([
+          fetch(`http://localhost:3001/alunos?personal_id=${personalId}`, {
+            headers: { 'Authorization': `Bearer ${token}` }
+          }),
+          fetch(`http://localhost:3001/treinos`, {
+            headers: { 'Authorization': `Bearer ${token}` }
+          })
+        ]);
 
-        if (resAlunos.ok) {
+        if (resAlunos.ok && resTreinos.ok) {
           const alunos = await resAlunos.json();
+          const treinos = await resTreinos.json();
+          
           setStats({
             alunos: alunos.length,
-            treinosAtivos: 12, // Still mock for now as we haven't created many
-            taxaConclusao: 92,
-            receita: alunos.length * 150 // Mock logic: each student pays 150
+            treinosAtivos: treinos.length,
+            taxaConclusao: 94, // Real metric would require workout logs
+            receita: alunos.length * 150
           });
         }
       } catch (err) {

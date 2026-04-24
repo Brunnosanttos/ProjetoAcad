@@ -4,23 +4,29 @@ import { useState, useEffect } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { 
   LayoutDashboard, Users, Dumbbell, Settings,
-  LogOut, Menu, X, ChevronRight
+  LogOut, Menu, X, ChevronRight, CreditCard
 } from 'lucide-react';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [user, setUser] = useState<{ name: string; email: string } | null>(null);
+  const [user, setUser] = useState<{ name: string; email: string; avatar_url?: string } | null>(null);
   const [alunosCount, setAlunosCount] = useState<number | null>(null);
 
   useEffect(() => {
     const token = localStorage.getItem('fit_token');
     if (!token) { router.push('/'); return; }
-    const userData = localStorage.getItem('user');
-    if (userData) setUser(JSON.parse(userData));
+    
+    const refreshUser = () => {
+      const userData = localStorage.getItem('user');
+      if (userData) setUser(JSON.parse(userData));
+    };
+
+    refreshUser();
 
     // Fetch alunos count for badge
+    const userData = localStorage.getItem('user');
     const u = JSON.parse(userData || '{}');
     const personalId = u.personal?.id;
     if (personalId && token) {
@@ -28,10 +34,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         headers: { Authorization: `Bearer ${token}` }
       }).then(r => r.ok ? r.json() : []).then(data => setAlunosCount(data.length)).catch(() => {});
     }
+
+    window.addEventListener('user-updated', refreshUser);
+    return () => window.removeEventListener('user-updated', refreshUser);
   }, [router]);
 
   const mainNav = [
     { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
+    { name: 'Planos', href: '/dashboard/planos', icon: CreditCard },
   ];
 
   const alunosNav = [
@@ -112,15 +122,22 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
         {/* User Footer */}
         <div className="p-3 border-t border-white/5 space-y-1">
-          <div className="flex items-center gap-3 px-3 py-3 rounded-lg bg-white/[0.02] border border-white/5 mb-2">
+          <button 
+            onClick={() => router.push('/dashboard/perfil')}
+            className="w-full flex items-center gap-3 px-3 py-3 rounded-lg bg-white/[0.02] border border-white/5 mb-2 hover:bg-white/5 transition-colors group"
+          >
             <div className="w-9 h-9 rounded-full bg-gradient-to-br from-brand/30 to-accent/30 border border-white/10 flex items-center justify-center overflow-hidden shrink-0">
-              <img src={`https://api.dicebear.com/7.x/initials/svg?seed=${user.name}`} alt="Profile" />
+              <img 
+                src={user.avatar_url || `https://api.dicebear.com/7.x/initials/svg?seed=${user.name}`} 
+                alt="Profile" 
+                className="w-full h-full object-cover"
+              />
             </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-slate-200 truncate">{user.name}</p>
+            <div className="flex-1 min-w-0 text-left">
+              <p className="text-sm font-semibold text-slate-200 truncate group-hover:text-brand transition-colors">{user.name}</p>
               <p className="text-xs text-slate-500 truncate">Personal Trainer</p>
             </div>
-          </div>
+          </button>
           <button
             onClick={handleLogout}
             className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-red-400 hover:bg-red-500/10 hover:text-red-300 transition-colors border border-transparent"

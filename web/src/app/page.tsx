@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Dumbbell, ArrowRight, ActivitySquare } from 'lucide-react';
+import Link from 'next/link';
 
 export default function Login() {
   const router = useRouter();
@@ -25,7 +26,12 @@ export default function Login() {
         const data = await res.json();
         localStorage.setItem('fit_token', data.access_token);
         localStorage.setItem('user', JSON.stringify(data.user));
-        router.push('/dashboard');
+        
+        if (data.user.type === 'ALUNO') {
+          router.push('/aluno');
+        } else {
+          router.push('/dashboard');
+        }
       } else {
         alert("Credenciais inválidas");
       }
@@ -96,6 +102,22 @@ export default function Login() {
               {loading ? "Autenticando..." : "Entrar no Painel"}
               {!loading && <ArrowRight className="w-5 h-5" />}
             </button>
+
+            <div className="space-y-3 pt-2">
+              <p className="text-center text-sm text-slate-400">
+                Não tem conta?{' '}
+                <Link href="/register" className="text-brand font-semibold hover:underline">
+                  Criar conta grátis
+                </Link>
+              </p>
+              <div className="relative">
+                <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-white/5" /></div>
+                <div className="relative flex justify-center text-xs"><span className="bg-[#020617] px-3 text-slate-600">ou</span></div>
+              </div>
+              <p className="text-center text-xs text-slate-600">
+                Aluno? Faça login acima com o e-mail que seu personal cadastrou para você.
+              </p>
+            </div>
           </form>
         </div>
       </div>

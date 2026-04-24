@@ -1,35 +1,42 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert, ActivityIndicator } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert, ActivityIndicator, Platform } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export default function LoginScreen({ navigation }: any) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
 
+  const API_URL = Platform.OS === 'web' ? 'http://localhost:3001' : 'http://10.0.2.2:3001';
+
   const handleLogin = async () => {
-    setLoading(true);
-    // Para teste rápido do fluxo de navegação
-    if (email === 'aluno' && password === 'aluno') {
-       navigation.replace('MainTabs');
-       return;
+    if (!email || !password) {
+      Alert.alert('Erro', 'Preencha todos os campos.');
+      return;
     }
 
+    setLoading(true);
+    
     try {
-      // 10.0.2.2 mapeia pro localhost
-      const res = await fetch('http://10.0.2.2:3000/auth/login', {
+      const res = await fetch(`${API_URL}/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password }),
       });
       
+      const data = await res.json();
+
       if (res.ok) {
+        // Save token and user info
+        await AsyncStorage.setItem('token', data.access_token);
+        await AsyncStorage.setItem('user', JSON.stringify(data.user));
         navigation.replace('MainTabs');
       } else {
-        // Mock fallback to allow viewing the app without backend running
-        Alert.alert('Erro', 'Credenciais inválidas. Use aluno/aluno para entrar na demonstração.');
+        Alert.alert('Erro', data.message || 'Credenciais inválidas.');
       }
     } catch (e) {
-      Alert.alert('Erro de Conexão', 'Não foi possível conectar. Use aluno/aluno para pular.');
+      console.error(e);
+      Alert.alert('Erro de Conexão', 'Não foi possível conectar ao servidor.');
     } finally {
       setLoading(false);
     }
@@ -62,6 +69,16 @@ export default function LoginScreen({ navigation }: any) {
         
         <TouchableOpacity style={styles.button} onPress={handleLogin} disabled={loading}>
           {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Entrar</Text>}
+        </TouchableOpacity>
+
+        <TouchableOpacity 
+          style={{marginTop: 20, alignItems: 'center'}}
+          onPress={() => {
+            setEmail('Kayane@gmail.com');
+            setPassword('123456');
+          }}
+        >
+          <Text style={{color: '#3b82f6', fontSize: 12}}>Usar conta de teste</Text>
         </TouchableOpacity>
       </View>
     </View>

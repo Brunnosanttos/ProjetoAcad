@@ -1,47 +1,99 @@
-import React from 'react';
-import { View, Text, StyleSheet, ScrollView } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Platform } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export default function DietaScreen() {
-  const dieta = {
-    objetivo: 'Hipertrofia Mágica',
-    macros: { kcal: 2800, carb: 350, prot: 180, gord: 75 },
-    refeicoes: [
-      { id: 1, nome: 'Café da Manhã', horario: '08:00', itens: '4 Ovos, 2 Pães, Café' },
-      { id: 2, nome: 'Almoço', horario: '13:00', itens: '200g Arroz, 150g Frango, Salada' },
-      { id: 3, nome: 'Pré-Treino', horario: '17:30', itens: 'Whey Protein, Banana, Aveia' },
-      { id: 4, nome: 'Jantar', horario: '21:00', itens: '150g Arroz, 150g Carne, Legumes' }
-    ]
+  const [dieta, setDieta] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+
+  const API_URL = Platform.OS === 'web' ? 'http://localhost:3001' : 'http://10.0.2.2:3001';
+
+  useEffect(() => {
+    fetchDieta();
+  }, []);
+
+  const fetchDieta = async () => {
+    try {
+      const token = await AsyncStorage.getItem('token');
+      const userStr = await AsyncStorage.getItem('user');
+      const user = JSON.parse(userStr || '{}');
+      const alunoId = user.aluno?.id;
+
+      if (!alunoId) {
+        setLoading(false);
+        return;
+      }
+
+      const res = await fetch(`${API_URL}/dietas?aluno_id=${alunoId}`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      
+      if (res.ok) {
+        const data = await res.json();
+        // Assuming the first dieta is the active one
+        setDieta(data[0] || null);
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
   };
+
+  if (loading) {
+    return (
+      <View style={[styles.container, { justifyContent: 'center' }]}>
+        <ActivityIndicator size="large" color="#3b82f6" />
+      </View>
+    );
+  }
+
+  if (!dieta) {
+    return (
+      <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
+        <Text style={{ color: '#64748b', fontSize: 16 }}>Nenhuma dieta cadastrada ainda.</Text>
+      </View>
+    );
+  }
+
+  const alimentos = dieta.alimentos || [];
+  const totalKcal = alimentos.reduce((s: number, a: any) => s + ((a.alimento.calorias * a.quantidade) / 100), 0);
+  const totalProt = alimentos.reduce((s: number, a: any) => s + ((a.alimento.proteina * a.quantidade) / 100), 0);
+  const totalCarb = alimentos.reduce((s: number, a: any) => s + ((a.alimento.carboidrato * a.quantidade) / 100), 0);
 
   return (
     <View style={styles.container}>
       <Text style={styles.headerTitle}>Plano Alimentar</Text>
-      <Text style={styles.headerSubtitle}>Objetivo: {dieta.objetivo}</Text>
+      <Text style={styles.headerSubtitle}>Objetivo: Hipertrofia</Text>
       
       {/* Macros */}
       <View style={styles.macrosContainer}>
         <View style={styles.macroBox}>
           <Text style={styles.macroLabel}>KCAL</Text>
-          <Text style={[styles.macroValue, {color: '#f97316'}]}>{dieta.macros.kcal}</Text>
+          <Text style={[styles.macroValue, {color: '#f97316'}]}>{Math.round(totalKcal)}</Text>
         </View>
         <View style={styles.macroBox}>
           <Text style={styles.macroLabel}>CARB</Text>
-          <Text style={[styles.macroValue, {color: '#3b82f6'}]}>{dieta.macros.carb}g</Text>
+          <Text style={[styles.macroValue, {color: '#3b82f6'}]}>{Math.round(totalCarb)}g</Text>
         </View>
         <View style={styles.macroBox}>
           <Text style={styles.macroLabel}>PROT</Text>
-          <Text style={[styles.macroValue, {color: '#10b981'}]}>{dieta.macros.prot}g</Text>
+          <Text style={[styles.macroValue, {color: '#10b981'}]}>{Math.round(totalProt)}g</Text>
         </View>
       </View>
 
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 24 }}>
-        {dieta.refeicoes.map(ref => (
-          <View key={ref.id} style={styles.mealCard}>
+        {alimentos.map((item: any) => (
+          <View key={item.id} style={styles.mealCard}>
             <View style={styles.mealHeader}>
-              <Text style={styles.mealName}>{ref.nome}</Text>
-              <Text style={styles.mealTime}>{ref.horario}</Text>
+              <Text style={styles.mealName}>{item.alimento.nome}</Text>
+              <Text style={styles.mealTime}>{item.quantidade}g</Text>
             </View>
-            <Text style={styles.mealItems}>{ref.itens}</Text>
+            <Text style={styles.mealItems}>
+              P: {Math.round((item.alimento.proteina * item.quantidade) / 100)}g | 
+              C: {Math.round((item.alimento.carboidrato * item.quantidade) / 100)}g | 
+              {Math.round((item.alimento.calorias * item.quantidade) / 100)} Kcal
+            </Text>
           </View>
         ))}
       </ScrollView>

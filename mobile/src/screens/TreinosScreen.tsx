@@ -1,14 +1,34 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity } from 'react-native';
-
-const treinosMock = [
-  { id: '1', nome: 'Hipertrofia A', tipo: 'Peito e Triceps', exercicios: 6 },
-  { id: '2', nome: 'Hipertrofia B', tipo: 'Costas e Biceps', exercicios: 7 },
-  { id: '3', nome: 'Cardio', tipo: 'HIIT', exercicios: 4 },
-];
+import React, { useState, useEffect } from 'react';
+import { View, Text, StyleSheet, FlatList, TouchableOpacity, ActivityIndicator, Platform } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export default function TreinosScreen() {
+  const [treinos, setTreinos] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
   const [concluidos, setConcluidos] = useState<string[]>([]);
+
+  const API_URL = Platform.OS === 'web' ? 'http://localhost:3001' : 'http://10.0.2.2:3001';
+
+  useEffect(() => {
+    fetchTreinos();
+  }, []);
+
+  const fetchTreinos = async () => {
+    try {
+      const token = await AsyncStorage.getItem('token');
+      const res = await fetch(`${API_URL}/treinos`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setTreinos(data);
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const toggleConclusao = (id: string) => {
     if (concluidos.includes(id)) {
@@ -26,7 +46,9 @@ export default function TreinosScreen() {
         <View style={styles.cardHeader}>
           <View>
             <Text style={styles.cardTitle}>{item.nome}</Text>
-            <Text style={styles.cardSubtitle}>{item.tipo} • {item.exercicios} exercícios</Text>
+            <Text style={styles.cardSubtitle}>
+              {item.descricao || 'Sem descrição'} • {item.exercicios?.length || 0} exercícios
+            </Text>
           </View>
         </View>
         <TouchableOpacity 
@@ -39,17 +61,31 @@ export default function TreinosScreen() {
     );
   };
 
+  if (loading) {
+    return (
+      <View style={[styles.container, { justifyContent: 'center' }]}>
+        <ActivityIndicator size="large" color="#3b82f6" />
+      </View>
+    );
+  }
+
   return (
     <View style={styles.container}>
       <Text style={styles.headerTitle}>Meus Treinos</Text>
       <Text style={styles.headerSubtitle}>Bora pra cima! 🔥</Text>
       
-      <FlatList 
-        data={treinosMock}
-        keyExtractor={item => item.id}
-        renderItem={renderItem}
-        contentContainerStyle={{ paddingVertical: 16 }}
-      />
+      {treinos.length === 0 ? (
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+          <Text style={{ color: '#64748b', fontSize: 16 }}>Nenhum treino atribuído ainda.</Text>
+        </View>
+      ) : (
+        <FlatList 
+          data={treinos}
+          keyExtractor={item => item.id}
+          renderItem={renderItem}
+          contentContainerStyle={{ paddingVertical: 16 }}
+        />
+      )}
     </View>
   );
 }
