@@ -11,11 +11,23 @@ import { ExerciciosModule } from './exercicios/exercicios.module';
 import { PrismaService } from './prisma/prisma.service';
 import { PrismaModule } from './prisma/prisma.module';
 import { MailModule } from './mail/mail.module';
+import { InvitesModule } from './invites/invites.module';
 
 import { UploadsController } from './uploads/uploads.controller';
 
 @Module({
-  imports: [AuthModule, UsersModule, AlunosModule, TreinosModule, DietasModule, EvolucaoModule, ExerciciosModule, PrismaModule, MailModule],
+  imports: [
+    AuthModule, 
+    UsersModule, 
+    AlunosModule, 
+    TreinosModule, 
+    DietasModule, 
+    EvolucaoModule, 
+    ExerciciosModule, 
+    PrismaModule, 
+    MailModule,
+    InvitesModule
+  ],
   controllers: [AppController, UploadsController],
   providers: [AppService, PrismaService],
 })

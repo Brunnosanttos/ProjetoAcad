@@ -23,6 +23,26 @@ export class AuthController {
     return this.authService.activateAccount(data);
   }
 
+  @Post('forgot-password')
+  forgotPassword(@Body('email') email: string) {
+    return this.authService.forgotPassword(email);
+  }
+
+  @Post('reset-password')
+  resetPassword(@Body() data: any) {
+    return this.authService.resetPassword(data);
+  }
+
+  @Post('accept-invite')
+  acceptInvite(@Body() data: any) {
+    return this.authService.acceptInvite(data);
+  }
+
+  @Post('send-invite-code')
+  sendInviteCode(@Body('token') token: string, @Body('email') email: string) {
+    return this.authService.sendInviteCode(token, email);
+  }
+
   @UseGuards(JwtAuthGuard)
   @Get('profile')
   getProfile(@Request() req: any) {

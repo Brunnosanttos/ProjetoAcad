@@ -39,6 +39,7 @@ model Personal {
   alunos     Aluno[]
   treinos    Treino[]
   exercicios Exercicio[]
+  invites    Invite[]
 
   @@map("personals")
 }
@@ -160,6 +161,22 @@ model Evolucao {
   data     DateTime @default(now())
 
   aluno    Aluno    @relation(fields: [aluno_id], references: [id], onDelete: Cascade)
-
+  
   @@map("evolucao")
+}
+
+model Invite {
+  id                String   @id @default(uuid())
+  personal_id       String
+  student_name      String
+  objetivo          String?
+  token             String   @unique
+  status            String   @default("pending") // "pending" | "accepted" | "expired"
+  verification_code String?
+  expires_at        DateTime
+  created_at        DateTime @default(now())
+
+  personal     Personal @relation(fields: [personal_id], references: [id], onDelete: Cascade)
+
+  @@map("invites")
 }

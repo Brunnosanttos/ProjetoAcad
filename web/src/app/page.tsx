@@ -2,18 +2,21 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Dumbbell, ArrowRight, ActivitySquare } from 'lucide-react';
+import { Dumbbell, ArrowRight, ActivitySquare, Eye, EyeOff } from 'lucide-react';
 import Link from 'next/link';
 
 export default function Login() {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [loginError, setLoginError] = useState(false);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+    setLoginError(false);
     
     try {
       const res = await fetch('http://localhost:3001/auth/login', {
@@ -33,11 +36,11 @@ export default function Login() {
           router.push('/dashboard');
         }
       } else {
-        alert("Credenciais inválidas");
+        setLoginError(true);
       }
     } catch (err) {
       console.error(err);
-      alert("Erro ao conectar no servidor.");
+      setLoginError(true);
     } finally {
       setLoading(false);
     }
@@ -73,31 +76,52 @@ export default function Login() {
               <input 
                 type="email" 
                 value={email}
-                onChange={e => setEmail(e.target.value)}
+                onChange={e => {
+                  setEmail(e.target.value);
+                  setLoginError(false);
+                }}
                 required
-                className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 outline-none focus:border-brand focus:ring-1 focus:ring-brand transition-all text-slate-100 placeholder-slate-600"
+                className={`w-full bg-slate-900 border ${loginError ? 'border-red-500 ring-1 ring-red-500' : 'border-slate-800 focus:border-brand focus:ring-brand'} rounded-xl px-4 py-3 outline-none focus:ring-1 transition-all text-slate-100 placeholder-slate-600`}
                 placeholder="personal@elite.com.br"
               />
             </div>
             <div className="space-y-2">
               <div className="flex justify-between items-center">
                 <label className="text-sm font-medium text-slate-300">Senha</label>
-                <a href="#" className="text-brand text-sm hover:text-brand-dark transition-colors">Esqueceu?</a>
+                <Link href="/esqueceu-senha" className="text-brand text-sm hover:text-brand-dark transition-colors">Esqueceu?</Link>
               </div>
-              <input 
-                type="password" 
-                value={password}
-                onChange={e => setPassword(e.target.value)}
-                required
-                className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 outline-none focus:border-brand focus:ring-1 focus:ring-brand transition-all text-slate-100 placeholder-slate-600"
-                placeholder="••••••••"
-              />
+              <div className="relative">
+                <input 
+                  type={showPassword ? "text" : "password"} 
+                  value={password}
+                  onChange={e => {
+                    setPassword(e.target.value);
+                    setLoginError(false);
+                  }}
+                  required
+                  className={`w-full bg-slate-900 border ${loginError ? 'border-red-500 ring-1 ring-red-500' : 'border-slate-800 focus:border-brand focus:ring-brand'} rounded-xl px-4 py-3 outline-none focus:ring-1 transition-all text-slate-100 placeholder-slate-600`}
+                  placeholder="••••••••"
+                />
+                <button 
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 transition-colors"
+                >
+                  {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                </button>
+              </div>
             </div>
             
+            {loginError && (
+              <p className="text-red-500 text-sm font-medium animate-in fade-in slide-in-from-top-1 duration-300">
+                E-mail ou senha incorretos. Tente novamente.
+              </p>
+            )}
+
             <button 
               type="submit" 
               disabled={loading}
-              className="w-full mt-8 bg-gradient-to-r from-brand to-brand-dark text-white font-semibold rounded-xl px-4 py-3 flex items-center justify-center gap-2 hover:opacity-90 active:scale-[0.98] transition-all disabled:opacity-50"
+              className="w-full mt-2 bg-gradient-to-r from-brand to-brand-dark text-white font-semibold rounded-xl px-4 py-3 flex items-center justify-center gap-2 hover:opacity-90 active:scale-[0.98] transition-all disabled:opacity-50"
             >
               {loading ? "Autenticando..." : "Entrar no Painel"}
               {!loading && <ArrowRight className="w-5 h-5" />}

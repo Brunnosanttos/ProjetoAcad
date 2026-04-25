@@ -1,7 +1,9 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { TrendingUp, Scale, Activity, Loader2, Camera, FileText } from 'lucide-react';
+import { TrendingUp, Scale, Activity, Loader2, Camera, FileText, X } from 'lucide-react';
+import { Fancybox } from "@fancyapps/ui";
+import "@fancyapps/ui/dist/fancybox/fancybox.css";
 
 const API = 'http://localhost:3001';
 const token = () => localStorage.getItem('fit_token') || '';
@@ -10,6 +12,7 @@ export default function AlunoEvolucaoPage() {
   const [evolucoes, setEvolucoes] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [alunoId, setAlunoId] = useState<string | null>(null);
+  const [selectedEvo, setSelectedEvo] = useState<any>(null);
 
   useEffect(() => {
     const userData = localStorage.getItem('user');
@@ -18,6 +21,9 @@ export default function AlunoEvolucaoPage() {
     const id = user.aluno?.id;
     if (id) { setAlunoId(id); fetchEvolucoes(id); }
     else setLoading(false);
+
+    Fancybox.bind("[data-fancybox]", {});
+    return () => { Fancybox.destroy(); };
   }, []);
 
   const fetchEvolucoes = async (id: string) => {
@@ -96,19 +102,22 @@ export default function AlunoEvolucaoPage() {
             </div>
           )}
 
-          {/* History Table */}
-          <div className="glass-card rounded-3xl border border-white/5 overflow-hidden">
+          {/* History Table - Scrollable on mobile */}
+          <div className="glass-card rounded-3xl border border-white/5 overflow-x-auto">
             <div className="p-6 border-b border-white/5">
               <h2 className="text-xl font-bold text-white">Histórico de Avaliações</h2>
             </div>
-            <table className="w-full text-sm">
+            <table className="w-full text-sm min-w-[500px] md:min-w-0">
               <thead>
                 <tr className="text-xs text-slate-500 uppercase border-b border-white/5 bg-white/[0.02]">
                   <th className="p-4 text-left">Data</th>
                   <th className="p-4 text-center">Peso</th>
                   <th className="p-4 text-center">BF %</th>
-                  <th className="p-4 text-center hidden md:table-cell">Variação</th>
-                  <th className="p-4 text-left hidden md:table-cell">Observações</th>
+                  <th className="p-4 text-center">Variação</th>
+                  <th className="p-4 text-left">
+                    <span className="hidden md:inline">Observações</span>
+                    <span className="md:hidden">Obs.</span>
+                  </th>
                   <th className="p-4 text-center">Fotos</th>
                 </tr>
               </thead>
@@ -118,23 +127,41 @@ export default function AlunoEvolucaoPage() {
                   const diff = prev ? (e.peso - prev.peso) : null;
                   const fotos = Array.isArray(e.fotos) ? e.fotos : [];
                   return (
-                    <tr key={e.id} className="hover:bg-white/[0.02]">
-                      <td className="p-4 text-slate-300">{new Date(e.data).toLocaleDateString('pt-BR')}</td>
+                    <tr 
+                      key={e.id} 
+                      className="hover:bg-white/[0.05] cursor-pointer transition-colors group"
+                      onClick={() => setSelectedEvo(e)}
+                    >
+                      <td className="p-4 text-slate-300 font-medium">{new Date(e.data).toLocaleDateString('pt-BR')}</td>
                       <td className="p-4 text-center font-bold text-white">{e.peso} kg</td>
-                      <td className="p-4 text-center text-accent">{e.medidas?.bf ? `${e.medidas.bf}%` : '—'}</td>
-                      <td className="p-4 text-center hidden md:table-cell">
+                      <td className="p-4 text-center text-accent font-semibold">{e.medidas?.bf ? `${e.medidas.bf}%` : '—'}</td>
+                      <td className="p-4 text-center">
                         {diff !== null
                           ? <span className={`font-bold ${diff < 0 ? 'text-emerald-400' : 'text-red-400'}`}>{diff > 0 ? '+' : ''}{diff.toFixed(1)} kg</span>
                           : <span className="text-slate-600">—</span>}
                       </td>
-                      <td className="p-4 hidden md:table-cell">
+                      <td className="p-4">
                         {e.observacoes
-                          ? <span className="text-xs text-slate-400 italic flex items-center gap-1"><FileText className="w-3 h-3" />{e.observacoes.substring(0, 50)}{e.observacoes.length > 50 ? '...' : ''}</span>
+                          ? <span className="text-xs text-slate-400 italic flex items-center gap-1 line-clamp-1 max-w-[150px]"><FileText className="w-3 h-3 shrink-0" />{e.observacoes}</span>
                           : <span className="text-slate-700 text-xs">Sem notas</span>}
                       </td>
                       <td className="p-4 text-center">
                         {fotos.length > 0
-                          ? <a href={fotos[0]} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-brand bg-brand/10 px-2 py-1 rounded-lg hover:bg-brand/20"><Camera className="w-3 h-3" />{fotos.length}</a>
+                          ? (
+                            <div className="flex justify-center" onClick={(ev) => ev.stopPropagation()}>
+                              {fotos.map((f: string, fIdx: number) => (
+                                <a 
+                                  key={fIdx} 
+                                  href={f} 
+                                  data-fancybox={`gallery-${e.id}`}
+                                  className={fIdx === 0 ? "inline-flex items-center gap-1 text-xs text-brand bg-brand/10 px-2.5 py-1.5 rounded-lg hover:bg-brand/20 transition-colors font-bold" : "hidden"}
+                                >
+                                  <Camera className="w-3.5 h-3.5" />
+                                  {fotos.length}
+                                </a>
+                              ))}
+                            </div>
+                          )
                           : <span className="text-slate-700 text-xs">—</span>}
                       </td>
                     </tr>
@@ -144,6 +171,79 @@ export default function AlunoEvolucaoPage() {
             </table>
           </div>
         </>
+      )}
+
+      {/* Modal Detalhes da Avaliação (Igual ao do Personal) */}
+      {selectedEvo && (
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-[60] flex items-center justify-center p-4 animate-in fade-in duration-200">
+          <div className="bg-[#0f172a] border border-white/10 w-full max-w-2xl rounded-3xl overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
+            <div className="p-6 border-b border-white/5 flex justify-between items-center bg-white/[0.02]">
+              <div>
+                <h2 className="text-xl font-bold text-white">Minha Avaliação</h2>
+                <p className="text-sm text-slate-500">{new Date(selectedEvo.data).toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' })}</p>
+              </div>
+              <button 
+                onClick={() => setSelectedEvo(null)}
+                className="p-2 hover:bg-white/10 rounded-full transition-colors text-slate-400"
+              >
+                <X className="w-6 h-6" />
+              </button>
+            </div>
+
+            <div className="p-6 overflow-y-auto space-y-8">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="p-4 bg-white/[0.03] border border-white/5 rounded-2xl text-center">
+                  <p className="text-xs text-slate-500 uppercase font-bold mb-1">Peso</p>
+                  <p className="text-3xl font-black text-white">{selectedEvo.peso} <span className="text-sm font-normal text-slate-500">kg</span></p>
+                </div>
+                <div className="p-4 bg-white/[0.03] border border-white/5 rounded-2xl text-center">
+                  <p className="text-xs text-slate-500 uppercase font-bold mb-1">Gordura (BF)</p>
+                  <p className="text-3xl font-black text-accent">{selectedEvo.medidas?.bf || '—'}<span className="text-sm font-normal text-slate-500">%</span></p>
+                </div>
+              </div>
+
+              {selectedEvo.fotos && Array.isArray(selectedEvo.fotos) && selectedEvo.fotos.length > 0 && (
+                <div className="space-y-3">
+                  <h3 className="text-sm font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2">
+                    <Camera className="w-4 h-4 text-brand" /> Fotos do Registro
+                  </h3>
+                  <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
+                    {selectedEvo.fotos.map((foto: string, idx: number) => (
+                      <a 
+                        key={idx} 
+                        href={foto} 
+                        data-fancybox="modal-gallery-aluno" 
+                        className="aspect-square rounded-xl overflow-hidden border border-white/10 hover:border-brand/50 transition-all hover:scale-[1.02]"
+                      >
+                        <img src={foto} className="w-full h-full object-cover" />
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="space-y-3">
+                <h3 className="text-sm font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2">
+                  <FileText className="w-4 h-4 text-accent" /> Observações do Personal
+                </h3>
+                <div className="p-5 bg-white/[0.02] border border-white/5 rounded-2xl">
+                  <p className="text-slate-300 leading-relaxed whitespace-pre-wrap text-sm">
+                    {selectedEvo.observacoes || "Nenhuma observação registrada pelo seu personal."}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="p-6 border-t border-white/5 bg-white/[0.02]">
+              <button 
+                onClick={() => setSelectedEvo(null)}
+                className="w-full py-4 bg-slate-800 hover:bg-slate-700 text-white font-bold rounded-2xl transition-colors"
+              >
+                Fechar Detalhes
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

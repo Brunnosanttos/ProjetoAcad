@@ -1,11 +1,24 @@
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
   Dumbbell, Apple, TrendingUp, ArrowRight,
-  CheckCircle2, Scale, Flame, Activity, Loader2, User
+  CheckCircle2, Scale, Flame, Activity, Loader2, User, Camera
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { Fancybox } from "@fancyapps/ui";
+import "@fancyapps/ui/dist/fancybox/fancybox.css";
+import Swal from 'sweetalert2';
+
+const Toast = Swal.mixin({
+  toast: true,
+  position: 'top-end',
+  showConfirmButton: false,
+  timer: 3000,
+  timerProgressBar: true,
+  background: '#1e293b',
+  color: '#f8fafc',
+});
 
 const API = 'http://localhost:3001';
 const token = () => typeof window !== 'undefined' ? localStorage.getItem('fit_token') || '' : '';
@@ -15,6 +28,11 @@ export default function AlunoDashboard() {
   const [user, setUser] = useState<any>(null);
   const [aluno, setAluno] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  
+  // Avatar states
+  const [isAvatarMenuOpen, setIsAvatarMenuOpen] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const userData = localStorage.getItem('user');
@@ -22,6 +40,14 @@ export default function AlunoDashboard() {
     const parsed = JSON.parse(userData);
     setUser(parsed);
     fetchAluno(parsed.aluno?.id);
+
+    Fancybox.bind("[data-fancybox]", {
+      // Opções customizadas aqui se necessário
+    });
+
+    return () => {
+      Fancybox.destroy();
+    };
   }, []);
 
   const fetchAluno = async (alunoId: string) => {
@@ -33,6 +59,56 @@ export default function AlunoDashboard() {
       if (res.ok) setAluno(await res.json());
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !user) return;
+    
+    if (file.size > 5 * 1024 * 1024) {
+      Toast.fire({ icon: 'error', title: 'A imagem deve ter no máximo 5MB.' });
+      return;
+    }
+
+    setIsUploading(true);
+    setIsAvatarMenuOpen(false);
+
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+
+      // Upload file
+      const uploadRes = await fetch(`${API}/uploads`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token()}` },
+        body: formData
+      });
+
+      if (!uploadRes.ok) throw new Error('Erro no upload');
+      const { url } = await uploadRes.json();
+
+      // Update user
+      const updateRes = await fetch(`${API}/users/${user.id}`, {
+        method: 'PATCH',
+        headers: { 
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token()}` 
+        },
+        body: JSON.stringify({ avatar_url: url })
+      });
+
+      if (!updateRes.ok) throw new Error('Erro ao atualizar perfil');
+
+      const updatedUser = { ...user, avatar_url: url };
+      setUser(updatedUser);
+      localStorage.setItem('user', JSON.stringify(updatedUser));
+      Toast.fire({ icon: 'success', title: 'Foto atualizada!' });
+    } catch (err) {
+      Toast.fire({ icon: 'error', title: 'Erro ao alterar foto.' });
+    } finally {
+      setIsUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
     }
   };
 
@@ -62,9 +138,53 @@ export default function AlunoDashboard() {
       {/* Welcome Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-4">
-          <div className="w-16 h-16 rounded-2xl overflow-hidden border-2 border-brand/20 shrink-0">
-            <img src={avatarUrl} alt="Avatar" className="w-full h-full object-cover" />
+          <div className="relative">
+            <button 
+              onClick={() => setIsAvatarMenuOpen(!isAvatarMenuOpen)}
+              disabled={isUploading}
+              className="relative w-16 h-16 rounded-2xl overflow-hidden border-2 border-brand/20 shrink-0 group transition-all hover:scale-105 active:scale-95"
+            >
+              <img src={avatarUrl} alt="Avatar" className={`w-full h-full object-cover ${isUploading ? 'opacity-50 blur-sm' : ''}`} />
+              <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
+                {isUploading ? <Loader2 className="w-5 h-5 animate-spin text-white" /> : <User className="w-5 h-5 text-white" />}
+              </div>
+            </button>
+            
+            {/* Avatar Menu */}
+            {isAvatarMenuOpen && (
+              <>
+                <div className="fixed inset-0 z-40" onClick={() => setIsAvatarMenuOpen(false)} />
+                <div className="absolute top-20 left-0 w-48 bg-slate-900 border border-white/10 rounded-xl shadow-xl z-50 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
+                  {user?.avatar_url && (
+                    <a 
+                      href={avatarUrl}
+                      data-fancybox="profile-photo"
+                      onClick={() => setIsAvatarMenuOpen(false)}
+                      className="block w-full px-4 py-3 text-left text-sm text-slate-200 hover:bg-white/5 transition-colors"
+                    >
+                      Ver foto atual
+                    </a>
+                  )}
+                  <button 
+                    onClick={() => fileInputRef.current?.click()}
+                    className="w-full px-4 py-3 text-left text-sm text-brand font-medium hover:bg-white/5 transition-colors border-t border-white/5"
+                  >
+                    Alterar foto
+                  </button>
+                </div>
+              </>
+            )}
+            
+            {/* Hidden File Input */}
+            <input 
+              type="file" 
+              ref={fileInputRef} 
+              onChange={handleAvatarUpload} 
+              accept="image/*" 
+              className="hidden" 
+            />
           </div>
+          
           <div>
             <h1 className="text-3xl font-bold text-white">Olá, {user?.name?.split(' ')[0]}! 👋</h1>
             <p className="text-slate-400">Seu personal: <span className="text-brand font-semibold">{aluno?.personal?.user?.name || '—'}</span></p>

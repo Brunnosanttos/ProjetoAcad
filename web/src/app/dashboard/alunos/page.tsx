@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Users, Plus, Search, ChevronRight, X, Loader2, Target, Scale, Activity, TrendingUp, TrendingDown } from 'lucide-react';
+import { Users, Plus, Search, ChevronRight, X, Loader2, Target, Scale, Activity, MessageSquare, Copy, ExternalLink, Check } from 'lucide-react';
 import Swal from 'sweetalert2';
 
 const API = 'http://localhost:3001';
@@ -23,6 +23,7 @@ export default function AlunosPage() {
   const [alunos, setAlunos] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
 
   // Form
   const [nome, setNome] = useState('');
@@ -30,6 +31,8 @@ export default function AlunosPage() {
   const [objetivo, setObjetivo] = useState('');
   const [saving, setSaving] = useState(false);
   const [lastInviteLink, setLastInviteLink] = useState('');
+
+  const [generatedInvite, setGeneratedInvite] = useState<any>(null);
 
   async function fetchAlunos() {
     setLoading(true);
@@ -45,48 +48,45 @@ export default function AlunosPage() {
 
   useEffect(() => { fetchAlunos(); }, []);
 
+  const handleGenerateInvite = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      const token = localStorage.getItem('fit_token');
+      const res = await fetch(`${API}/invites`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ student_name: nome })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setGeneratedInvite(data);
+      } else {
+        Toast.fire({ icon: 'error', title: 'Erro ao gerar convite.' });
+      }
+    } catch { Toast.fire({ icon: 'error', title: 'Erro de conexão.' }); }
+    finally { setSaving(false); }
+  };
+
   const handleCreateAluno = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
     setLastInviteLink('');
     try {
       const token = localStorage.getItem('fit_token');
-      const res = await fetch(`${API}/alunos`, {
+      const res = await fetch(`${API}/invites`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ nome, email, objetivo })
+        body: JSON.stringify({ student_name: nome, objetivo })
       });
       if (res.ok) {
         const data = await res.json();
-        setIsModalOpen(false);
-        setNome('');
-        setEmail('');
-        setObjetivo('');
-        fetchAlunos();
-        
-        Swal.fire({
-          title: 'Aluno Cadastrado!',
-          html: `
-            <p style="color: #94a3b8; font-size: 14px; margin-bottom: 15px;">O e-mail de convite foi enviado. Caso o aluno não receba, você pode copiar o link abaixo:</p>
-            <div style="background: #0f172a; padding: 12px; border-radius: 8px; border: 1px solid #1e293b; color: #3b82f6; font-family: monospace; font-size: 12px; word-break: break-all; margin-bottom: 10px;">
-              ${data.activationLink}
-            </div>
-          `,
-          icon: 'success',
-          showConfirmButton: true,
-          confirmButtonText: 'Copiar Link',
-          confirmButtonColor: '#3b82f6',
-          background: '#1e293b',
-          color: '#fff',
-        }).then((result) => {
-          if (result.isConfirmed) {
-            navigator.clipboard.writeText(data.activationLink);
-            Toast.fire({ icon: 'success', title: 'Copiado para a área de transferência!' });
-          }
-        });
+        // We don't call fetchAlunos() yet because the student hasn't accepted
+        setLastInviteLink(data.invite_link);
+        Toast.fire({ icon: 'success', title: 'Convite gerado!' });
       } else {
         const err = await res.json();
-        Toast.fire({ icon: 'error', title: err.message || 'Erro ao cadastrar.' });
+        Toast.fire({ icon: 'error', title: err.message || 'Erro ao gerar convite.' });
       }
     } catch { Toast.fire({ icon: 'error', title: 'Erro de conexão.' }); }
     finally { setSaving(false); }
@@ -155,13 +155,15 @@ export default function AlunosPage() {
             {loading ? '...' : `${alunos.length} alunos cadastrados. Clique em um para ver o perfil completo.`}
           </p>
         </div>
-        <button
-          onClick={() => { setIsModalOpen(true); setLastInviteLink(''); }}
-          className="bg-brand hover:bg-brand-dark text-white px-5 py-2.5 rounded-xl font-semibold flex items-center gap-2 transition-all shadow-lg shadow-brand/20 active:scale-95"
-        >
-          <Plus className="w-5 h-5" />
-          Novo Aluno
-        </button>
+        <div className="flex gap-3">
+          <button
+            onClick={() => { setIsModalOpen(true); setLastInviteLink(''); setNome(''); setObjetivo(''); }}
+            className="bg-brand hover:bg-brand-dark text-white px-5 py-2.5 rounded-xl font-semibold flex items-center gap-2 transition-all shadow-lg shadow-brand/20 active:scale-95"
+          >
+            <Plus className="w-5 h-5" />
+            Novo Aluno
+          </button>
+        </div>
       </div>
 
       {/* Search */}
@@ -192,7 +194,7 @@ export default function AlunosPage() {
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
           {filtered.map(aluno => {
-            const avatar = `https://api.dicebear.com/7.x/initials/svg?seed=${aluno.user?.name}&backgroundColor=1e3a5f,1e4d6b,1a3a5c`;
+            const avatar = aluno.user?.avatar_url || `https://api.dicebear.com/7.x/initials/svg?seed=${aluno.user?.name}&backgroundColor=1e3a5f,1e4d6b,1a3a5c`;
             const isPending = aluno.user?.status === 'pendente';
 
             return (
@@ -290,53 +292,61 @@ export default function AlunosPage() {
                 <X className="w-5 h-5" />
               </button>
             </div>
-            
             {lastInviteLink ? (
               <div className="p-8 text-center space-y-6">
-                <div className="w-20 h-20 bg-emerald-500/20 text-emerald-500 rounded-full flex items-center justify-center mx-auto mb-2">
-                  <Plus className="w-10 h-10 rotate-45" />
+                <div className="w-20 h-20 bg-brand/10 text-brand rounded-full flex items-center justify-center mx-auto mb-2 border border-brand/20">
+                  <Check className="w-10 h-10" />
                 </div>
                 <div>
-                  <h3 className="text-2xl font-bold text-white">Convite Enviado!</h3>
-                  <p className="text-slate-400 mt-2">Um e-mail de ativação foi enviado para <b>{email}</b>.</p>
+                  <h3 className="text-2xl font-bold text-white">Convite Pronto!</h3>
+                  <p className="text-slate-400 mt-2">Envie o link abaixo para <b>{nome}</b>. Ao entrar, ele escolherá o próprio e-mail e senha.</p>
                 </div>
                 
-                <div className="bg-slate-900/50 border border-white/5 rounded-2xl p-4 text-left">
-                  <p className="text-xs text-slate-500 mb-2 uppercase font-bold tracking-wider">Link de Ativação (Fallback)</p>
-                  <div className="flex gap-2">
-                    <input readOnly value={lastInviteLink} className="flex-1 bg-black/20 border-none text-xs text-brand truncate p-2 rounded-lg" />
+                <div className="bg-slate-900/80 border border-white/10 rounded-2xl p-5 text-left">
+                  <p className="text-[10px] text-slate-500 mb-2 uppercase font-bold tracking-wider">Link de Acesso Único</p>
+                  <div className="flex items-center gap-3">
+                    <p className="flex-1 bg-black/40 border border-white/5 text-xs text-brand font-mono truncate p-3 rounded-xl">
+                      {lastInviteLink}
+                    </p>
                     <button 
                       onClick={() => copyToClipboard(lastInviteLink)}
-                      className="bg-brand/10 hover:bg-brand/20 text-brand px-3 py-1 rounded-lg text-xs font-bold transition-colors"
+                      className="bg-brand hover:bg-brand-dark text-white p-3 rounded-xl transition-all active:scale-90"
+                      title="Copiar Link"
                     >
-                      Copiar
+                      <Copy size={18} />
                     </button>
                   </div>
                 </div>
 
-                <button 
-                  onClick={() => setIsModalOpen(false)}
-                  className="w-full bg-slate-800 hover:bg-slate-700 text-white font-bold py-3 rounded-xl transition-colors"
-                >
-                  Concluir
-                </button>
+                <div className="flex flex-col gap-3">
+                  <a 
+                    href={`https://wa.me/?text=${encodeURIComponent(`Olá ${nome}! Aqui está seu link de acesso para o FitPro. Basta entrar e escolher seu e-mail e senha: ${lastInviteLink}`)}`}
+                    target="_blank"
+                    className="w-full bg-[#25D366] hover:bg-[#20ba59] text-white font-bold py-4 rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/10"
+                  >
+                    <MessageSquare size={20} />
+                    Mandar por WhatsApp
+                  </a>
+                  <button 
+                    onClick={() => { setIsModalOpen(false); setLastInviteLink(''); }}
+                    className="w-full bg-slate-800 hover:bg-slate-700 text-white font-bold py-3 rounded-xl transition-colors text-sm"
+                  >
+                    Concluir
+                  </button>
+                </div>
               </div>
             ) : (
               <form onSubmit={handleCreateAluno} className="p-6 space-y-4">
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-slate-300">Nome do Aluno</label>
                   <input type="text" value={nome} onChange={e => setNome(e.target.value)} required placeholder="Ex: Carlos Silva"
-                    className="w-full bg-slate-900 border border-white/10 rounded-xl px-4 py-3 outline-none focus:border-brand transition-colors" />
+                    className="w-full bg-slate-900 border border-white/10 rounded-xl px-4 py-3 outline-none focus:border-brand transition-colors text-slate-100" />
                 </div>
-                <div className="space-y-2">
-                  <label className="text-sm font-medium text-slate-300">E-mail de Acesso</label>
-                  <input type="email" value={email} onChange={e => setEmail(e.target.value)} required placeholder="aluno@email.com"
-                    className="w-full bg-slate-900 border border-white/10 rounded-xl px-4 py-3 outline-none focus:border-brand transition-colors" />
-                </div>
+                
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-slate-300">Objetivo</label>
                   <select value={objetivo} onChange={e => setObjetivo(e.target.value)}
-                    className="w-full bg-slate-900 border border-white/10 rounded-xl px-4 py-3 outline-none focus:border-brand transition-colors">
+                    className="w-full bg-slate-900 border border-white/10 rounded-xl px-4 py-3 outline-none focus:border-brand transition-colors text-slate-100">
                     <option value="">Selecionar objetivo...</option>
                     <option value="Hipertrofia">Hipertrofia</option>
                     <option value="Emagrecimento">Emagrecimento</option>
@@ -347,12 +357,12 @@ export default function AlunosPage() {
                 </div>
                 <div className="pt-4 flex gap-3">
                   <button type="button" onClick={() => setIsModalOpen(false)}
-                    className="flex-1 px-4 py-3 border border-white/10 rounded-xl font-medium hover:bg-white/5 transition-colors">
+                    className="flex-1 px-4 py-3 border border-white/10 rounded-xl font-medium hover:bg-white/5 transition-colors text-slate-400">
                     Cancelar
                   </button>
                   <button type="submit" disabled={saving}
                     className="flex-1 px-4 py-3 bg-brand hover:bg-brand-dark text-white rounded-xl font-bold transition-all shadow-lg shadow-brand/20 disabled:opacity-50 flex items-center justify-center gap-2">
-                    {saving ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Enviar Convite'}
+                    {saving ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Gerar Convite'}
                   </button>
                 </div>
               </form>
@@ -360,6 +370,8 @@ export default function AlunosPage() {
           </div>
         </div>
       )}
+
+      {/* Remove the old Modal Convite WhatsApp entirely */}
     </div>
   );
 }

@@ -59,6 +59,7 @@ export default function AlunoPerfilPage() {
   const [loadingTreinos, setLoadingTreinos] = useState(false);
   const [showTreinoModal, setShowTreinoModal] = useState(false);
   const [linkingTreino, setLinkingTreino] = useState<string | null>(null);
+  const [selectedEvo, setSelectedEvo] = useState<any>(null);
 
   const token = () => localStorage.getItem('fit_token') || '';
 
@@ -337,58 +338,65 @@ export default function AlunoPerfilPage() {
       </div>
 
       {/* Profile Hero */}
-      <div className="glass-card rounded-2xl p-6 flex flex-col md:flex-row gap-6 items-start md:items-center">
-        <div className="relative group w-24 h-24 rounded-2xl overflow-hidden border-2 border-brand/30 shrink-0 shadow-xl shadow-brand/10">
-          <img src={avatarUrl} alt={aluno.user?.name} className="w-full h-full object-cover" />
-          <label className="absolute inset-0 bg-black/60 flex flex-col items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer">
-            <Camera className="w-6 h-6 text-white mb-1" />
-            <span className="text-[10px] text-white font-bold uppercase">Mudar Foto</span>
-            <input type="file" className="hidden" accept="image/*" onChange={handleProfilePhotoUpload} />
-          </label>
-          {isUploadingProfile && (
-            <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
-              <Loader2 className="w-6 h-6 text-white animate-spin" />
+      <div className="glass-card rounded-2xl p-4 md:p-6 flex flex-col md:flex-row gap-6 items-center md:items-center">
+        <div className="flex flex-col md:flex-row items-center md:items-center gap-6 w-full flex-1 min-w-0">
+          <div className="relative group w-24 h-24 rounded-2xl overflow-hidden border-2 border-brand/30 shrink-0 shadow-xl shadow-brand/10">
+            <img src={avatarUrl} alt={aluno.user?.name} className="w-full h-full object-cover" />
+            <label className="absolute inset-0 bg-black/60 flex flex-col items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer">
+              <Camera className="w-6 h-6 text-white mb-1" />
+              <span className="text-[10px] text-white font-bold uppercase">Mudar Foto</span>
+              <input type="file" className="hidden" accept="image/*" onChange={handleProfilePhotoUpload} />
+            </label>
+            {isUploadingProfile && (
+              <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
+                <Loader2 className="w-6 h-6 text-white animate-spin" />
+              </div>
+            )}
+          </div>
+          <div className="flex-1 min-w-0 text-center md:text-left">
+            <h1 className="text-2xl md:text-3xl font-bold text-slate-100 truncate px-2">{aluno.user?.name}</h1>
+            <p className="text-slate-400 text-sm mb-3 truncate px-2">{aluno.user?.email}</p>
+            <div className="flex justify-center md:justify-start">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand/10 border border-brand/20 text-brand text-xs font-semibold">
+                <Target className="w-3 h-3" /> {aluno.objetivo || 'Sem objetivo definido'}
+              </span>
             </div>
-          )}
-        </div>
-        <div className="flex-1 min-w-0">
-          <h1 className="text-2xl font-bold text-slate-100">{aluno.user?.name}</h1>
-          <p className="text-slate-400 text-sm mb-3">{aluno.user?.email}</p>
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand/10 border border-brand/20 text-brand text-xs font-semibold">
-            <Target className="w-3 h-3" /> {aluno.objetivo || 'Sem objetivo definido'}
-          </span>
-        </div>
-        {/* Stats inline */}
-        <div className="flex gap-6 shrink-0">
-          <div className="text-center">
-            <p className="text-xs text-slate-500 uppercase tracking-wide mb-1 flex items-center gap-1"><Scale className="w-3 h-3" />Peso</p>
-            <p className="text-2xl font-bold text-slate-100">{pesoAtual || '—'}<span className="text-sm text-slate-500 font-normal"> kg</span></p>
           </div>
-          <div className="w-px bg-white/5" />
+        </div>
+
+        {/* Stats Grid for Mobile / Inline for Desktop */}
+        <div className="grid grid-cols-3 md:flex gap-4 md:gap-6 w-full md:w-auto pt-6 md:pt-0 border-t md:border-t-0 border-white/5 shrink-0">
           <div className="text-center">
-            <p className="text-xs text-slate-500 uppercase tracking-wide mb-1 flex items-center gap-1"><Activity className="w-3 h-3" />BF</p>
-            <p className="text-2xl font-bold text-accent">{bfAtual || '—'}<span className="text-sm text-slate-500 font-normal"> %</span></p>
+            <p className="text-[10px] md:text-xs text-slate-500 uppercase tracking-wide mb-1 flex items-center justify-center gap-1"><Scale className="w-3 h-3" />Peso</p>
+            <p className="text-lg md:text-2xl font-bold text-slate-100">{pesoAtual || '—'}<span className="text-[10px] md:text-sm text-slate-500 font-normal"> kg</span></p>
           </div>
-          <div className="w-px bg-white/5" />
+          <div className="hidden md:block w-px h-10 bg-white/5" />
           <div className="text-center">
-            <p className="text-xs text-slate-500 uppercase tracking-wide mb-1 flex items-center gap-1"><Flame className="w-3 h-3" />Kcal/dia</p>
-            <p className="text-2xl font-bold text-orange-400">{Math.round(totalKcal) || '—'}</p>
+            <p className="text-[10px] md:text-xs text-slate-500 uppercase tracking-wide mb-1 flex items-center justify-center gap-1"><Activity className="w-3 h-3" />BF</p>
+            <p className="text-lg md:text-2xl font-bold text-accent">{bfAtual || '—'}<span className="text-[10px] md:text-sm text-slate-500 font-normal"> %</span></p>
+          </div>
+          <div className="hidden md:block w-px h-10 bg-white/5" />
+          <div className="text-center">
+            <p className="text-[10px] md:text-xs text-slate-500 uppercase tracking-wide mb-1 flex items-center justify-center gap-1"><Flame className="w-3 h-3" />Kcal</p>
+            <p className="text-lg md:text-2xl font-bold text-orange-400">{Math.round(totalKcal) || '—'}</p>
           </div>
         </div>
       </div>
 
-      {/* Tabs */}
-      <div className="flex gap-1 glass-panel p-1 rounded-xl w-fit">
-        {tabs.map(({ key, label, icon: Icon }) => (
-          <button
-            key={key}
-            onClick={() => setActiveTab(key)}
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium transition-all ${activeTab === key ? 'bg-brand text-white shadow-lg shadow-brand/30' : 'text-slate-400 hover:text-slate-200'}`}
-          >
-            <Icon className="w-4 h-4" />
-            {label}
-          </button>
-        ))}
+      {/* Tabs - Scrollable on mobile */}
+      <div className="overflow-x-auto pb-2 scrollbar-hide">
+        <div className="flex gap-1 glass-panel p-1 rounded-xl w-max">
+          {tabs.map(({ key, label, icon: Icon }) => (
+            <button
+              key={key}
+              onClick={() => setActiveTab(key)}
+              className={`flex items-center gap-2 px-4 md:px-5 py-2 md:py-2.5 rounded-lg text-xs md:text-sm font-medium transition-all whitespace-nowrap ${activeTab === key ? 'bg-brand text-white shadow-lg shadow-brand/30' : 'text-slate-400 hover:text-slate-200'}`}
+            >
+              <Icon className="w-4 h-4" />
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* ===== TAB: VISÃO GERAL ===== */}
@@ -678,15 +686,18 @@ export default function AlunoPerfilPage() {
                 </div>
               </div>
 
-              {/* Table */}
-              <div className="glass-card rounded-2xl overflow-hidden">
-                <table className="w-full text-sm">
+              {/* Table - Scrollable on mobile */}
+              <div className="glass-card rounded-2xl overflow-x-auto">
+                <table className="w-full text-sm min-w-[500px] md:min-w-0">
                   <thead>
                     <tr className="text-xs text-slate-500 uppercase border-b border-white/5 bg-white/[0.02]">
                       <th className="p-3 text-left">Data</th>
                       <th className="p-3 text-center">Peso</th>
                       <th className="p-3 text-center">BF %</th>
-                      <th className="p-3 text-left">Observações</th>
+                      <th className="p-3 text-left">
+                        <span className="hidden md:inline">Observações</span>
+                        <span className="md:hidden">Obs.</span>
+                      </th>
                       <th className="p-3 text-center">Variação</th>
                     </tr>
                   </thead>
@@ -695,17 +706,21 @@ export default function AlunoPerfilPage() {
                       const prev = arr[i + 1];
                       const diff = prev ? (e.peso - prev.peso) : null;
                       return (
-                        <tr key={e.id} className="hover:bg-white/[0.02]">
+                        <tr 
+                          key={e.id} 
+                          className="hover:bg-white/[0.05] cursor-pointer transition-colors group"
+                          onClick={() => setSelectedEvo(e)}
+                        >
                           <td className="p-3 text-slate-300">
                             <div className="flex items-center gap-3">
                               {e.fotos && Array.isArray(e.fotos) && e.fotos.length > 0 ? (
-                                <div className="flex items-center gap-1">
+                                <div className="flex items-center gap-1" onClick={(ev) => ev.stopPropagation()}>
                                   {e.fotos.map((foto: string, fIdx: number) => (
                                     <a 
                                       key={fIdx} 
                                       href={foto} 
                                       data-fancybox={`gallery-${e.id}`}
-                                      className={fIdx === 0 ? "flex items-center gap-2 px-2 py-1 bg-brand/10 border border-brand/20 rounded-lg text-brand text-xs font-medium" : "hidden"}
+                                      className={fIdx === 0 ? "flex items-center gap-2 px-2 py-1 bg-brand/10 border border-brand/20 rounded-lg text-brand text-xs font-medium hover:bg-brand/20 transition-colors" : "hidden"}
                                     >
                                       <Camera className="w-3.5 h-3.5" />
                                       {e.fotos.length} {e.fotos.length === 1 ? 'Foto' : 'Fotos'}
@@ -724,14 +739,9 @@ export default function AlunoPerfilPage() {
                           <td className="p-3 text-center text-accent">{e.medidas?.bf ? `${e.medidas.bf}%` : '—'}</td>
                           <td className="p-3 text-left">
                             {e.observacoes ? (
-                              <div className="group relative">
-                                <div className="flex items-center gap-2 text-slate-400 text-xs italic line-clamp-1 max-w-[200px]">
-                                  <FileText className="w-3 h-3 shrink-0" />
-                                  {e.observacoes}
-                                </div>
-                                <div className="absolute bottom-full left-0 mb-2 hidden group-hover:block w-64 p-3 bg-slate-900 border border-white/10 rounded-xl shadow-2xl z-50 text-xs text-slate-300 leading-relaxed">
-                                  {e.observacoes}
-                                </div>
+                              <div className="flex items-center gap-2 text-slate-400 text-xs italic line-clamp-1 max-w-[200px]">
+                                <FileText className="w-3 h-3 shrink-0" />
+                                {e.observacoes}
                               </div>
                             ) : (
                               <span className="text-slate-700 text-[10px]">Sem notas</span>
@@ -902,6 +912,84 @@ export default function AlunoPerfilPage() {
                   );
                 })
               )}
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Modal Detalhes da Avaliação */}
+      {selectedEvo && (
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-[60] flex items-center justify-center p-4 animate-in fade-in duration-200">
+          <div className="bg-[#0f172a] border border-white/10 w-full max-w-2xl rounded-3xl overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
+            {/* Header Modal */}
+            <div className="p-6 border-b border-white/5 flex justify-between items-center bg-white/[0.02]">
+              <div>
+                <h2 className="text-xl font-bold text-white">Detalhes da Avaliação</h2>
+                <p className="text-sm text-slate-500">{new Date(selectedEvo.data).toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' })}</p>
+              </div>
+              <button 
+                onClick={() => setSelectedEvo(null)}
+                className="p-2 hover:bg-white/10 rounded-full transition-colors text-slate-400"
+              >
+                <X className="w-6 h-6" />
+              </button>
+            </div>
+
+            {/* Content Modal */}
+            <div className="p-6 overflow-y-auto space-y-8">
+              {/* Stats Grid */}
+              <div className="grid grid-cols-2 gap-4">
+                <div className="p-4 bg-white/[0.03] border border-white/5 rounded-2xl text-center">
+                  <p className="text-xs text-slate-500 uppercase font-bold mb-1">Peso</p>
+                  <p className="text-3xl font-black text-white">{selectedEvo.peso} <span className="text-sm font-normal text-slate-500">kg</span></p>
+                </div>
+                <div className="p-4 bg-white/[0.03] border border-white/5 rounded-2xl text-center">
+                  <p className="text-xs text-slate-500 uppercase font-bold mb-1">Gordura (BF)</p>
+                  <p className="text-3xl font-black text-accent">{selectedEvo.medidas?.bf || '—'}<span className="text-sm font-normal text-slate-500">%</span></p>
+                </div>
+              </div>
+
+              {/* Photos Section */}
+              {selectedEvo.fotos && selectedEvo.fotos.length > 0 && (
+                <div className="space-y-3">
+                  <h3 className="text-sm font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2">
+                    <Camera className="w-4 h-4 text-brand" /> Fotos do Aluno
+                  </h3>
+                  <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
+                    {selectedEvo.fotos.map((foto: string, idx: number) => (
+                      <a 
+                        key={idx} 
+                        href={foto} 
+                        data-fancybox="modal-gallery" 
+                        className="aspect-square rounded-xl overflow-hidden border border-white/10 hover:border-brand/50 transition-all hover:scale-[1.02]"
+                      >
+                        <img src={foto} className="w-full h-full object-cover" />
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Observations Section */}
+              <div className="space-y-3">
+                <h3 className="text-sm font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2">
+                  <FileText className="w-4 h-4 text-accent" /> Observações do Personal
+                </h3>
+                <div className="p-5 bg-white/[0.02] border border-white/5 rounded-2xl">
+                  <p className="text-slate-300 leading-relaxed whitespace-pre-wrap">
+                    {selectedEvo.observacoes || "Nenhuma observação registrada para esta avaliação."}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Footer Modal */}
+            <div className="p-6 border-t border-white/5 bg-white/[0.02]">
+              <button 
+                onClick={() => setSelectedEvo(null)}
+                className="w-full py-4 bg-slate-800 hover:bg-slate-700 text-white font-bold rounded-2xl transition-colors"
+              >
+                Fechar Detalhes
+              </button>
             </div>
           </div>
         </div>
