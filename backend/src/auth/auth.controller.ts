@@ -1,4 +1,4 @@
-import { Controller, Post, Body, HttpCode, HttpStatus, Get, UseGuards, Request } from '@nestjs/common';
+import { Controller, Post, Body, HttpCode, HttpStatus, Get, UseGuards, Request, Query } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { JwtAuthGuard } from './jwt-auth.guard';
@@ -11,6 +11,16 @@ export class AuthController {
   @Post('login')
   login(@Body() loginDto: LoginDto) {
     return this.authService.login(loginDto);
+  }
+
+  @Get('validate-token')
+  validateToken(@Query('token') token: string) {
+    return this.authService.validateActivationToken(token);
+  }
+
+  @Post('activate')
+  activate(@Body() data: any) {
+    return this.authService.activateAccount(data);
   }
 
   @UseGuards(JwtAuthGuard)

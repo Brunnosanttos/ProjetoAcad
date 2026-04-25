@@ -1,9 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { MailService } from '../mail/mail.service';
+import * as crypto from 'crypto';
 
 @Injectable()
 export class AlunosService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private mailService: MailService,
+  ) {}
 
   async create(createData: any) {
     const { nome, email, objetivo, personalId } = createData;
@@ -12,18 +17,28 @@ export class AlunosService {
       throw new Error('personalId é obrigatório para cadastrar um aluno.');
     }
 
-    // Check for duplicate email first
+    // Check for duplicate email
     const existing = await this.prisma.user.findUnique({ where: { email } });
     if (existing) {
       throw new Error(`Já existe um usuário com o e-mail "${email}".`);
     }
 
-    const hashedPassword = await require('bcrypt').hash('123456', 10);
+    // Generate a cryptographically secure activation token
+    const activationToken = crypto.randomBytes(32).toString('hex');
+    const tokenExpiration = new Date(Date.now() + 24 * 60 * 60 * 1000); // +24h
 
-    // Create User → Aluno → Dieta inicial in one transaction
+    // Create User (no password) → Aluno → Dieta inicial
     const aluno = await this.prisma.$transaction(async (tx) => {
       const user = await tx.user.create({
-        data: { name: nome, email, password: hashedPassword, type: 'ALUNO' }
+        data: {
+          name: nome,
+          email,
+          password: null,       // set only after activation
+          type: 'ALUNO',
+          status: 'pendente',
+          activation_token: activationToken,
+          token_expiration: tokenExpiration,
+        },
       });
 
       const novoAluno = await tx.aluno.create({
@@ -33,24 +48,70 @@ export class AlunosService {
           objetivo: objetivo || 'Definir objetivo',
           peso_atual: createData.peso || 0,
           bf_atual: createData.bf || 0,
-        }
+        },
       });
 
-      // Automatically create an empty initial Dieta
+      // Create initial empty Dieta
       await tx.dieta.create({ data: { aluno_id: novoAluno.id } });
 
-      return novoAluno;
+      return { ...novoAluno, user };
     });
 
-    return aluno;
+    // Send invite email (non-blocking — errors are logged, not thrown)
+    await this.mailService.sendInvite(email, nome, activationToken);
+
+    // Build the activation link so the personal can copy it as fallback
+    const appUrl = process.env.APP_URL || 'http://localhost:3000';
+    const activationLink = `${appUrl}/ativar?token=${activationToken}`;
+
+    return { ...aluno, activationLink };
+  }
+
+  async reenviarConvite(alunoId: string) {
+    // Find aluno and its user
+    const aluno = await this.prisma.aluno.findUnique({
+      where: { id: alunoId },
+      include: { user: true },
+    });
+    if (!aluno) throw new Error('Aluno não encontrado.');
+    if (aluno.user.status === 'ativo') {
+      throw new Error('A conta deste aluno já está ativa. Não é necessário reenviar o convite.');
+    }
+
+    // Generate a fresh token
+    const activationToken = crypto.randomBytes(32).toString('hex');
+    const tokenExpiration = new Date(Date.now() + 24 * 60 * 60 * 1000);
+
+    await this.prisma.user.update({
+      where: { id: aluno.user_id },
+      data: { activation_token: activationToken, token_expiration: tokenExpiration, status: 'pendente' },
+    });
+
+    await this.mailService.sendInvite(aluno.user.email, aluno.user.name, activationToken);
+
+    const appUrl = process.env.APP_URL || 'http://localhost:3000';
+    const activationLink = `${appUrl}/ativar?token=${activationToken}`;
+
+    return { message: 'Convite reenviado com sucesso.', activationLink };
+  }
+
+  async vincularTreino(alunoId: string, treinoId: string) {
+    return this.prisma.treinoAluno.create({
+      data: { aluno_id: alunoId, treino_id: treinoId }
+    });
+  }
+
+  async desvincularTreino(alunoId: string, treinoId: string) {
+    return this.prisma.treinoAluno.deleteMany({
+      where: { aluno_id: alunoId, treino_id: treinoId }
+    });
   }
 
   findAll(personalId?: string) {
-    const include = { 
-      user: true, 
-      evolucoes: { orderBy: { data: 'desc' as const }, take: 1 } 
+    const include = {
+      user: true,
+      evolucoes: { orderBy: { data: 'desc' as const }, take: 1 },
     };
-    
     if (personalId) {
       return this.prisma.aluno.findMany({ where: { personal_id: personalId }, include });
     }
@@ -58,31 +119,23 @@ export class AlunosService {
   }
 
   findOne(id: string) {
-    return this.prisma.aluno.findUnique({ 
+    return this.prisma.aluno.findUnique({
       where: { id },
-      include: { 
-        user: true, 
+      include: {
+        user: true,
         personal: { include: { user: true } },
-        dietas: { 
-          include: { 
-            alimentos: { include: { alimento: true } }
-          }
-        },
-        evolucoes: { orderBy: { data: 'asc' } }
-      }
+        dietas: { include: { alimentos: { include: { alimento: true } } } },
+        evolucoes: { orderBy: { data: 'asc' } },
+        treinos_vinculados: { include: { treino: { include: { _count: { select: { exercicios: true } } } } } }
+      },
     });
   }
 
   update(id: string, updateAlunoDto: any) {
-    return this.prisma.aluno.update({
-      where: { id },
-      data: updateAlunoDto,
-    });
+    return this.prisma.aluno.update({ where: { id }, data: updateAlunoDto });
   }
 
   remove(id: string) {
-    return this.prisma.aluno.delete({
-      where: { id },
-    });
+    return this.prisma.aluno.delete({ where: { id } });
   }
 }

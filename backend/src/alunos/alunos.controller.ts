@@ -10,7 +10,6 @@ export class AlunosController {
   @Post()
   async create(@Body() createAlunoDto: any, @Req() req: any) {
     try {
-      // Use personalId from JWT if not provided in body
       const personalId = createAlunoDto.personalId || req.user?.personal?.id;
       return await this.alunosService.create({ ...createAlunoDto, personalId });
     } catch (err) {
@@ -18,9 +17,31 @@ export class AlunosController {
     }
   }
 
+  @Post(':id/reenviar-convite')
+  async reenviarConvite(@Param('id') id: string) {
+    try {
+      return await this.alunosService.reenviarConvite(id);
+    } catch (err) {
+      throw new BadRequestException(err.message);
+    }
+  }
+
+  @Post(':id/treinos')
+  async vincularTreino(@Param('id') id: string, @Body('treino_id') treinoId: string) {
+    try {
+      return await this.alunosService.vincularTreino(id, treinoId);
+    } catch (err) {
+      throw new BadRequestException('Erro ao vincular treino. O treino já pode estar vinculado.');
+    }
+  }
+
+  @Delete(':id/treinos/:treinoId')
+  async desvincularTreino(@Param('id') id: string, @Param('treinoId') treinoId: string) {
+    return await this.alunosService.desvincularTreino(id, treinoId);
+  }
+
   @Get()
   findAll(@Req() req: any, @Query('personal_id') personalId?: string) {
-    // Priority: Query param (if provided) else token's personalId
     const pid = personalId && personalId !== 'undefined' ? personalId : req.user?.personal?.id;
     return this.alunosService.findAll(pid);
   }

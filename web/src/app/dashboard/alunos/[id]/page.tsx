@@ -4,13 +4,24 @@ import { useState, useEffect, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { Fancybox } from "@fancyapps/ui";
 import "@fancyapps/ui/dist/fancybox/fancybox.css";
+import Swal from 'sweetalert2';
 import {
   ArrowLeft, Apple, TrendingUp, Dumbbell, Flame,
   Loader2, Search, Plus, Target, Scale, Activity,
-  LayoutDashboard, FileText, Egg, Beef, Wheat, Camera, Image, X
+  LayoutDashboard, FileText, Egg, Beef, Wheat, Camera, Image, X, Trash2
 } from 'lucide-react';
 
 const API = 'http://localhost:3001';
+
+const Toast = Swal.mixin({
+  toast: true,
+  position: 'top-end',
+  showConfirmButton: false,
+  timer: 3000,
+  timerProgressBar: true,
+  background: '#1e293b',
+  color: '#f8fafc',
+});
 
 type Tab = 'visao-geral' | 'dieta' | 'evolucao' | 'treino' | 'observacoes';
 
@@ -42,6 +53,12 @@ export default function AlunoPerfilPage() {
   const [savingEvo, setSavingEvo] = useState(false);
   const [evoPhotos, setEvoPhotos] = useState<File[]>([]);
   const [isUploadingProfile, setIsUploadingProfile] = useState(false);
+
+  // Workouts (Treinos) Linking
+  const [allTreinos, setAllTreinos] = useState<any[]>([]);
+  const [loadingTreinos, setLoadingTreinos] = useState(false);
+  const [showTreinoModal, setShowTreinoModal] = useState(false);
+  const [linkingTreino, setLinkingTreino] = useState<string | null>(null);
 
   const token = () => localStorage.getItem('fit_token') || '';
 
@@ -89,6 +106,19 @@ export default function AlunoPerfilPage() {
     return () => clearTimeout(timer);
   }, [foodQuery, foodResult]);
 
+  useEffect(() => {
+    if (activeTab === 'treino' && allTreinos.length === 0) {
+      const fetchAllTreinos = async () => {
+        setLoadingTreinos(true);
+        try {
+          const res = await fetch(`${API}/treinos`, { headers: { Authorization: `Bearer ${token()}` } });
+          if (res.ok) setAllTreinos(await res.json());
+        } finally { setLoadingTreinos(false); }
+      };
+      fetchAllTreinos();
+    }
+  }, [activeTab]);
+
   const handleFoodSearch = async () => {
     if (!foodQuery.trim()) return;
     setIsSearching(true);
@@ -98,8 +128,8 @@ export default function AlunoPerfilPage() {
         headers: { Authorization: `Bearer ${token()}` }
       });
       if (res.ok) setFoodResult(await res.json());
-      else alert('Nenhum alimento encontrado.');
-    } catch { alert('Erro na busca.'); }
+      else Toast.fire({ icon: 'error', title: 'Nenhum alimento encontrado.' });
+    } catch { Toast.fire({ icon: 'error', title: 'Erro na busca.' }); }
     finally { setIsSearching(false); }
   };
 
@@ -114,7 +144,10 @@ export default function AlunoPerfilPage() {
   };
 
   const handleAddFood = async () => {
-    if (!foodResult || !aluno?.dietas?.[0]) { alert('Aluno sem dieta vinculada.'); return; }
+    if (!foodResult || !aluno?.dietas?.[0]) { 
+      Toast.fire({ icon: 'warning', title: 'Aluno sem dieta vinculada.' }); 
+      return; 
+    }
     setIsAdding(true);
     try {
       const dietaId = aluno.dietas[0].id;
@@ -123,8 +156,13 @@ export default function AlunoPerfilPage() {
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token()}` },
         body: JSON.stringify({ alimento_id: foodResult.id, quantidade: Number(quantity) })
       });
-      if (res.ok) { setFoodResult(null); setFoodQuery(''); fetchAluno(); }
-    } catch { alert('Erro ao adicionar.'); }
+      if (res.ok) { 
+        setFoodResult(null); 
+        setFoodQuery(''); 
+        fetchAluno(); 
+        Toast.fire({ icon: 'success', title: 'Alimento adicionado!' });
+      }
+    } catch { Toast.fire({ icon: 'error', title: 'Erro ao adicionar.' }); }
     finally { setIsAdding(false); }
   };
 
@@ -167,8 +205,9 @@ export default function AlunoPerfilPage() {
         setEvoObs('');
         setEvoPhotos([]); 
         fetchAluno(); 
+        Toast.fire({ icon: 'success', title: 'Avaliação salva com sucesso!' });
       }
-    } catch { alert('Erro ao salvar evolução.'); }
+    } catch { Toast.fire({ icon: 'error', title: 'Erro ao salvar evolução.' }); }
     finally { setSavingEvo(false); }
   };
 
@@ -194,19 +233,66 @@ export default function AlunoPerfilPage() {
           body: JSON.stringify({ avatar_url: uploadData.url })
         });
         if (res.ok) {
-          alert('Foto de perfil atualizada!');
+          Toast.fire({ icon: 'success', title: 'Foto de perfil atualizada!' });
           fetchAluno();
         } else {
-          alert('Erro ao vincular foto ao perfil.');
+          Toast.fire({ icon: 'error', title: 'Erro ao vincular foto.' });
         }
       } else {
-        alert('Erro ao subir arquivo para o servidor.');
+        Toast.fire({ icon: 'error', title: 'Erro ao subir arquivo.' });
       }
     } catch (err) { 
       console.error(err);
-      alert('Erro ao carregar foto.'); 
+      Toast.fire({ icon: 'error', title: 'Erro ao carregar foto.' }); 
     }
     finally { setIsUploadingProfile(false); }
+  };
+
+  const handleVincularTreino = async (treinoId: string) => {
+    setLinkingTreino(treinoId);
+    try {
+      const res = await fetch(`${API}/alunos/${id}/treinos`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token()}` },
+        body: JSON.stringify({ treino_id: treinoId })
+      });
+      if (res.ok) {
+        setShowTreinoModal(false);
+        fetchAluno();
+        Toast.fire({ icon: 'success', title: 'Treino vinculado!' });
+      } else {
+        const err = await res.json();
+        Toast.fire({ icon: 'error', title: err.message || 'Erro ao vincular.' });
+      }
+    } finally { setLinkingTreino(null); }
+  };
+
+  const handleDesvincularTreino = async (treinoId: string) => {
+    const result = await Swal.fire({
+      title: 'Desvincular Treino?',
+      text: "O aluno não terá mais acesso a este treino.",
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#3b82f6',
+      cancelButtonColor: '#ef4444',
+      confirmButtonText: 'Sim, remover!',
+      cancelButtonText: 'Cancelar',
+      background: '#1e293b',
+      color: '#fff'
+    });
+
+    if (!result.isConfirmed) return;
+
+    try {
+      const res = await fetch(`${API}/alunos/${id}/treinos/${treinoId}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token()}` }
+      });
+      if (res.ok) {
+        fetchAluno();
+        Toast.fire({ icon: 'success', title: 'Treino removido.' });
+      }
+    } catch { Toast.fire({ icon: 'error', title: 'Erro ao desvincular.' }); }
   };
 
   if (loading) return (
@@ -671,10 +757,37 @@ export default function AlunoPerfilPage() {
 
       {/* ===== TAB: TREINO ===== */}
       {activeTab === 'treino' && (
-        <div className="glass-card p-12 rounded-2xl text-center text-slate-500 space-y-3">
-          <Dumbbell className="w-12 h-12 mx-auto text-slate-700" />
-          <p className="font-medium">Módulo de Treinos em breve</p>
-          <p className="text-sm text-slate-600">Aqui você poderá vincular e visualizar os treinos do aluno.</p>
+        <div className="space-y-6">
+          <div className="flex justify-between items-center">
+            <h2 className="text-lg font-semibold text-slate-200">Treinos do Aluno</h2>
+            <button onClick={() => setShowTreinoModal(true)} className="flex items-center gap-2 px-4 py-2 bg-brand hover:bg-brand-dark text-white rounded-xl text-sm font-medium transition-colors">
+              <Plus className="w-4 h-4" />Vincular Treino
+            </button>
+          </div>
+
+          {!aluno.treinos_vinculados || aluno.treinos_vinculados.length === 0 ? (
+            <div className="glass-card p-12 rounded-2xl text-center text-slate-500">Nenhum treino vinculado a este aluno.</div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {aluno.treinos_vinculados.map((tv: any) => (
+                <div key={tv.id} className="glass-card rounded-2xl p-6 relative group border border-white/5 hover:border-brand/30 transition-all">
+                  <button 
+                    onClick={() => handleDesvincularTreino(tv.treino.id)}
+                    className="absolute top-4 right-4 p-2 bg-red-500/10 text-red-400 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-500 hover:text-white"
+                    title="Desvincular Treino"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                  <h3 className="text-lg font-bold text-white mb-1">{tv.treino.nome}</h3>
+                  <p className="text-sm text-slate-400 mb-4">{tv.treino.descricao || 'Sem descrição'}</p>
+                  <div className="flex items-center gap-2 text-xs font-medium text-brand bg-brand/10 w-fit px-3 py-1.5 rounded-full">
+                    <Dumbbell className="w-3.5 h-3.5" />
+                    {tv.treino._count?.exercicios || 0} exercícios
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
@@ -688,11 +801,17 @@ export default function AlunoPerfilPage() {
               value={observacoes}
               onChange={e => setObservacoes(e.target.value)}
               rows={10}
-              placeholder="Ex: Aluno tem histórico de lesão no joelho direito. Evitar agachamentos profundos. Preferência por treinos no período da manhã..."
+              placeholder="Ex: Aluno tem histórico de lesão no joelho direito..."
               className="w-full bg-slate-900 border border-white/10 rounded-xl px-4 py-3 outline-none focus:border-brand transition-colors text-sm text-slate-200 placeholder-slate-600 resize-none"
             />
             <button
-              onClick={() => { setSavingObs(true); setTimeout(() => { setSavingObs(false); alert('Observações salvas!'); }, 500); }}
+              onClick={() => { 
+                setSavingObs(true); 
+                setTimeout(() => { 
+                  setSavingObs(false); 
+                  Toast.fire({ icon: 'success', title: 'Observações salvas!' }); 
+                }, 500); 
+              }}
               disabled={savingObs}
               className="bg-brand hover:bg-brand-dark text-white px-5 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 transition-colors"
             >
@@ -736,6 +855,52 @@ export default function AlunoPerfilPage() {
               ))}
               {foodList.length === 0 && (
                 <div className="py-12 text-center text-slate-500 italic">O banco está vazio.</div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL VINCULAR TREINO */}
+      {showTreinoModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+          <div className="glass-panel w-full max-w-lg max-h-[80vh] overflow-hidden flex flex-col rounded-3xl border border-white/10 shadow-2xl animate-in zoom-in-95 duration-200">
+            <div className="p-6 border-b border-white/5 flex justify-between items-center bg-white/[0.02]">
+              <h2 className="text-xl font-bold text-white flex items-center gap-2">
+                <Dumbbell className="w-6 h-6 text-brand" /> Vincular Treino
+              </h2>
+              <button onClick={() => setShowTreinoModal(false)} className="p-2 hover:bg-white/5 rounded-lg transition-colors">
+                <X className="w-5 h-5 text-slate-400" />
+              </button>
+            </div>
+            <div className="p-6 overflow-y-auto divide-y divide-white/5">
+              {loadingTreinos ? (
+                <div className="flex justify-center py-8"><Loader2 className="w-8 h-8 text-brand animate-spin" /></div>
+              ) : allTreinos.length === 0 ? (
+                <div className="text-center py-8 text-slate-500 text-sm">Você ainda não criou nenhum treino. Vá em "Meus Treinos" primeiro.</div>
+              ) : (
+                allTreinos.map(t => {
+                  const isLinked = aluno.treinos_vinculados?.some((tv: any) => tv.treino_id === t.id);
+                  return (
+                    <div key={t.id} className="flex items-center justify-between py-4">
+                      <div>
+                        <p className="font-bold text-slate-200">{t.nome}</p>
+                        <p className="text-xs text-slate-500">{t._count?.exercicios || 0} exercícios • {t.descricao}</p>
+                      </div>
+                      {isLinked ? (
+                        <span className="text-xs font-bold text-emerald-500 bg-emerald-500/10 px-3 py-1 rounded-full uppercase">Vinculado</span>
+                      ) : (
+                        <button 
+                          onClick={() => handleVincularTreino(t.id)}
+                          disabled={linkingTreino === t.id}
+                          className="bg-brand hover:bg-brand-dark text-white px-4 py-2 rounded-lg text-sm font-bold transition-colors flex items-center gap-2"
+                        >
+                          {linkingTreino === t.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Plus className="w-4 h-4"/> Vincular</>}
+                        </button>
+                      )}
+                    </div>
+                  );
+                })
               )}
             </div>
           </div>

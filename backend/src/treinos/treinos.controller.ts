@@ -15,8 +15,20 @@ export class TreinosController {
 
   @Get()
   findAll(@Req() req: any) {
-    const personalId = req.user?.personal?.id;
-    return this.treinosService.findAll(personalId);
+    let personalId;
+    let alunoId;
+    
+    if (req.user?.type === 'PERSONAL') {
+      personalId = req.user.personal?.id;
+    } else if (req.user?.type === 'ALUNO') {
+      alunoId = req.user.aluno?.id;
+    }
+
+    if (!personalId && !alunoId) {
+      return []; 
+    }
+
+    return this.treinosService.findAll(personalId, alunoId);
   }
 
   @Get(':id')

@@ -12,14 +12,17 @@ datasource db {
 }
 
 model User {
-  id         String   @id @default(uuid())
-  name       String
-  email      String   @unique
-  password   String
-  type       String   // "PERSONAL" | "ALUNO"
-  plan_type  String   @default("FREE") // "FREE" | "PREMIUM"
-  avatar_url String?
-  created_at DateTime @default(now())
+  id                 String    @id @default(uuid())
+  name               String
+  email              String    @unique
+  password           String?   // nullable until account is activated
+  type               String    // "PERSONAL" | "ALUNO"
+  plan_type          String    @default("FREE") // "FREE" | "PREMIUM"
+  avatar_url         String?
+  status             String    @default("ativo") // "pendente" | "ativo"
+  activation_token   String?
+  token_expiration   DateTime?
+  created_at         DateTime  @default(now())
 
   // Relationships
   personal   Personal?
@@ -54,6 +57,7 @@ model Aluno {
 
   dietas      Dieta[]
   evolucoes   Evolucao[]
+  treinos_vinculados TreinoAluno[]
 
   @@map("alunos")
 }
@@ -66,6 +70,7 @@ model Treino {
   
   personal    Personal @relation(fields: [personal_id], references: [id], onDelete: Cascade)
   exercicios  TreinoExercicio[]
+  alunos_vinculados TreinoAluno[]
 
   @@map("treinos")
 }
@@ -95,6 +100,18 @@ model TreinoExercicio {
   exercicio    Exercicio @relation(fields: [exercicio_id], references: [id])
 
   @@map("treino_exercicios")
+}
+
+model TreinoAluno {
+  id        String @id @default(uuid())
+  aluno_id  String
+  treino_id String
+  
+  aluno     Aluno  @relation(fields: [aluno_id], references: [id], onDelete: Cascade)
+  treino    Treino @relation(fields: [treino_id], references: [id], onDelete: Cascade)
+
+  @@unique([aluno_id, treino_id])
+  @@map("treino_alunos")
 }
 
 model Dieta {

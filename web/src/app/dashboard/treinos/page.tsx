@@ -2,8 +2,19 @@
 
 import { useState, useEffect } from 'react';
 import { Dumbbell, Plus, Search, ChevronRight, Activity, Calendar, X, Trash2, Loader2, Check } from 'lucide-react';
+import Swal from 'sweetalert2';
 
 const API = 'http://localhost:3001';
+
+const Toast = Swal.mixin({
+  toast: true,
+  position: 'top-end',
+  showConfirmButton: false,
+  timer: 3000,
+  timerProgressBar: true,
+  background: '#1e293b',
+  color: '#f8fafc',
+});
 
 export default function TreinosPage() {
   const [treinos, setTreinos] = useState<any[]>([]);
@@ -73,7 +84,10 @@ export default function TreinosPage() {
 
   const handleSaveTreino = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!nome || selectedExercicios.length === 0) return alert('Preencha o nome e adicione pelo menos um exercício.');
+    if (!nome || selectedExercicios.length === 0) {
+      Toast.fire({ icon: 'warning', title: 'Preencha o nome e adicione exercícios.' });
+      return;
+    }
     
     setSaving(true);
     try {
@@ -97,9 +111,39 @@ export default function TreinosPage() {
         setDescricao('');
         setSelectedExercicios([]);
         fetchTreinos();
+        Toast.fire({ icon: 'success', title: 'Treino criado com sucesso!' });
       }
-    } catch (err) { console.error(err); }
+    } catch (err) { Toast.fire({ icon: 'error', title: 'Erro ao salvar treino.' }); }
     finally { setSaving(false); }
+  };
+
+  const handleDeleteTreino = async (id: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    const result = await Swal.fire({
+      title: 'Excluir Treino?',
+      text: "Esta ação não pode ser desfeita.",
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#ef4444',
+      cancelButtonColor: '#3b82f6',
+      confirmButtonText: 'Sim, excluir!',
+      cancelButtonText: 'Cancelar',
+      background: '#1e293b',
+      color: '#fff'
+    });
+
+    if (!result.isConfirmed) return;
+
+    try {
+      const res = await fetch(`${API}/treinos/${id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token()}` }
+      });
+      if (res.ok) {
+        fetchTreinos();
+        Toast.fire({ icon: 'success', title: 'Treino excluído.' });
+      }
+    } catch { Toast.fire({ icon: 'error', title: 'Erro ao excluir.' }); }
   };
 
   const handleViewTreino = async (id: string) => {
@@ -176,7 +220,12 @@ export default function TreinosPage() {
                   <span className="px-3 py-1 bg-slate-800 text-slate-300 text-xs font-medium rounded-full border border-white/5">
                     {treino.descricao || 'Treino'}
                   </span>
-                  <Activity className="w-5 h-5 text-slate-500 group-hover:text-brand transition-colors" />
+                  <button 
+                    onClick={(e) => handleDeleteTreino(treino.id, e)}
+                    className="p-1.5 hover:bg-red-500/20 text-slate-500 hover:text-red-400 rounded-lg transition-all"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
                 </div>
                 <h3 className="text-xl font-bold text-slate-100 mb-2 group-hover:text-brand transition-colors">{treino.nome}</h3>
                 <p className="text-slate-400 text-sm flex items-center gap-1.5">

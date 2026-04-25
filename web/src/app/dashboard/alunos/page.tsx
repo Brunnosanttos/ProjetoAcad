@@ -3,8 +3,19 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Users, Plus, Search, ChevronRight, X, Loader2, Target, Scale, Activity, TrendingUp, TrendingDown } from 'lucide-react';
+import Swal from 'sweetalert2';
 
 const API = 'http://localhost:3001';
+
+const Toast = Swal.mixin({
+  toast: true,
+  position: 'top-end',
+  showConfirmButton: false,
+  timer: 3000,
+  timerProgressBar: true,
+  background: '#1e293b',
+  color: '#f8fafc',
+});
 
 export default function AlunosPage() {
   const router = useRouter();
@@ -18,6 +29,7 @@ export default function AlunosPage() {
   const [email, setEmail] = useState('');
   const [objetivo, setObjetivo] = useState('');
   const [saving, setSaving] = useState(false);
+  const [lastInviteLink, setLastInviteLink] = useState('');
 
   async function fetchAlunos() {
     setLoading(true);
@@ -36,6 +48,7 @@ export default function AlunosPage() {
   const handleCreateAluno = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
+    setLastInviteLink('');
     try {
       const token = localStorage.getItem('fit_token');
       const res = await fetch(`${API}/alunos`, {
@@ -44,15 +57,78 @@ export default function AlunosPage() {
         body: JSON.stringify({ nome, email, objetivo })
       });
       if (res.ok) {
-        setIsModalOpen(false); setNome(''); setEmail(''); setObjetivo('');
-        alert('Aluno criado com sucesso!');
+        const data = await res.json();
+        setIsModalOpen(false);
+        setNome('');
+        setEmail('');
+        setObjetivo('');
         fetchAlunos();
+        
+        Swal.fire({
+          title: 'Aluno Cadastrado!',
+          html: `
+            <p style="color: #94a3b8; font-size: 14px; margin-bottom: 15px;">O e-mail de convite foi enviado. Caso o aluno não receba, você pode copiar o link abaixo:</p>
+            <div style="background: #0f172a; padding: 12px; border-radius: 8px; border: 1px solid #1e293b; color: #3b82f6; font-family: monospace; font-size: 12px; word-break: break-all; margin-bottom: 10px;">
+              ${data.activationLink}
+            </div>
+          `,
+          icon: 'success',
+          showConfirmButton: true,
+          confirmButtonText: 'Copiar Link',
+          confirmButtonColor: '#3b82f6',
+          background: '#1e293b',
+          color: '#fff',
+        }).then((result) => {
+          if (result.isConfirmed) {
+            navigator.clipboard.writeText(data.activationLink);
+            Toast.fire({ icon: 'success', title: 'Copiado para a área de transferência!' });
+          }
+        });
       } else {
         const err = await res.json();
-        alert(err.message || 'Erro ao criar aluno.');
+        Toast.fire({ icon: 'error', title: err.message || 'Erro ao cadastrar.' });
       }
-    } catch { alert('Falha ao comunicar com o servidor.'); }
+    } catch { Toast.fire({ icon: 'error', title: 'Erro de conexão.' }); }
     finally { setSaving(false); }
+  };
+
+  const handleResendInvite = async (id: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    try {
+      const res = await fetch(`${API}/alunos/${id}/reenviar-convite`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token()}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        Swal.fire({
+          title: 'Convite Reenviado!',
+          html: `
+            <p style="color: #94a3b8; font-size: 14px; margin-bottom: 15px;">Link de ativação:</p>
+            <div style="background: #0f172a; padding: 12px; border-radius: 8px; border: 1px solid #1e293b; color: #3b82f6; font-family: monospace; font-size: 12px; word-break: break-all; margin-bottom: 10px;">
+              ${data.activationLink}
+            </div>
+          `,
+          icon: 'success',
+          confirmButtonText: 'Copiar Link',
+          confirmButtonColor: '#3b82f6',
+          background: '#1e293b',
+          color: '#fff',
+        }).then((result) => {
+          if (result.isConfirmed) {
+            navigator.clipboard.writeText(data.activationLink);
+            Toast.fire({ icon: 'success', title: 'Copiado!' });
+          }
+        });
+      } else {
+        Toast.fire({ icon: 'error', title: 'Erro ao reenviar convite.' });
+      }
+    } catch { Toast.fire({ icon: 'error', title: 'Erro de conexão.' }); }
+  };
+
+  const copyToClipboard = (text: string) => {
+    navigator.clipboard.writeText(text);
+    Toast.fire({ icon: 'success', title: 'Link copiado!' });
   };
 
   const filtered = alunos.filter(a =>
@@ -80,7 +156,7 @@ export default function AlunosPage() {
           </p>
         </div>
         <button
-          onClick={() => setIsModalOpen(true)}
+          onClick={() => { setIsModalOpen(true); setLastInviteLink(''); }}
           className="bg-brand hover:bg-brand-dark text-white px-5 py-2.5 rounded-xl font-semibold flex items-center gap-2 transition-all shadow-lg shadow-brand/20 active:scale-95"
         >
           <Plus className="w-5 h-5" />
@@ -117,7 +193,7 @@ export default function AlunosPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
           {filtered.map(aluno => {
             const avatar = `https://api.dicebear.com/7.x/initials/svg?seed=${aluno.user?.name}&backgroundColor=1e3a5f,1e4d6b,1a3a5c`;
-            const evoDiff = null; // Placeholder — will come from evolucoes when loaded
+            const isPending = aluno.user?.status === 'pendente';
 
             return (
               <div
@@ -140,10 +216,17 @@ export default function AlunosPage() {
 
                 {/* Status + Objetivo */}
                 <div className="flex flex-wrap gap-2">
-                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                    Ativo
-                  </span>
+                  {isPending ? (
+                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                      <Loader2 className="w-3 h-3 animate-spin" />
+                      Pendente
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                      Ativo
+                    </span>
+                  )}
                   {aluno.objetivo && (
                     <span className={`inline-flex items-center gap-1 text-[11px] font-medium px-2.5 py-1 rounded-full border ${objetivoColor(aluno.objetivo)}`}>
                       <Target className="w-3 h-3" />
@@ -174,10 +257,19 @@ export default function AlunosPage() {
                   </div>
                 </div>
 
-                {/* CTA */}
-                <div className="flex items-center justify-between text-xs text-slate-600 group-hover:text-brand transition-colors">
-                  <span>Ver perfil completo</span>
-                  <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                {/* Actions */}
+                <div className="flex items-center justify-between mt-auto">
+                  {isPending ? (
+                    <button
+                      onClick={(e) => resendInvite(e, aluno.id)}
+                      className="text-[10px] font-bold text-amber-500 hover:text-amber-400 underline underline-offset-4"
+                    >
+                      Reenviar Convite
+                    </button>
+                  ) : (
+                    <span className="text-[10px] text-slate-600">Ver perfil completo</span>
+                  )}
+                  <ChevronRight className="w-4 h-4 text-slate-700 group-hover:text-brand group-hover:translate-x-1 transition-all" />
                 </div>
               </div>
             );
@@ -192,46 +284,79 @@ export default function AlunosPage() {
             <div className="p-6 border-b border-white/5 flex justify-between items-center">
               <div>
                 <h2 className="text-xl font-bold">Cadastrar Novo Aluno</h2>
-                <p className="text-sm text-slate-500 mt-0.5">A senha inicial será <code className="text-brand text-xs">123456</code></p>
+                <p className="text-sm text-slate-500 mt-0.5">O aluno receberá um link de ativação por e-mail.</p>
               </div>
               <button onClick={() => setIsModalOpen(false)} className="p-2 hover:bg-white/5 rounded-full transition-colors">
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <form onSubmit={handleCreateAluno} className="p-6 space-y-4">
-              <div className="space-y-2">
-                <label className="text-sm font-medium text-slate-300">Nome do Aluno</label>
-                <input type="text" value={nome} onChange={e => setNome(e.target.value)} required placeholder="Ex: Carlos Silva"
-                  className="w-full bg-slate-900 border border-white/10 rounded-xl px-4 py-3 outline-none focus:border-brand transition-colors" />
-              </div>
-              <div className="space-y-2">
-                <label className="text-sm font-medium text-slate-300">E-mail de Acesso</label>
-                <input type="email" value={email} onChange={e => setEmail(e.target.value)} required placeholder="aluno@email.com"
-                  className="w-full bg-slate-900 border border-white/10 rounded-xl px-4 py-3 outline-none focus:border-brand transition-colors" />
-              </div>
-              <div className="space-y-2">
-                <label className="text-sm font-medium text-slate-300">Objetivo</label>
-                <select value={objetivo} onChange={e => setObjetivo(e.target.value)}
-                  className="w-full bg-slate-900 border border-white/10 rounded-xl px-4 py-3 outline-none focus:border-brand transition-colors">
-                  <option value="">Selecionar objetivo...</option>
-                  <option value="Hipertrofia">Hipertrofia</option>
-                  <option value="Emagrecimento">Emagrecimento</option>
-                  <option value="Performance">Performance</option>
-                  <option value="Força">Força</option>
-                  <option value="Saúde e Qualidade de Vida">Saúde e Qualidade de Vida</option>
-                </select>
-              </div>
-              <div className="pt-4 flex gap-3">
-                <button type="button" onClick={() => setIsModalOpen(false)}
-                  className="flex-1 px-4 py-3 border border-white/10 rounded-xl font-medium hover:bg-white/5 transition-colors">
-                  Cancelar
-                </button>
-                <button type="submit" disabled={saving}
-                  className="flex-1 px-4 py-3 bg-brand hover:bg-brand-dark text-white rounded-xl font-bold transition-all shadow-lg shadow-brand/20 disabled:opacity-50 flex items-center justify-center gap-2">
-                  {saving ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Criar Aluno'}
+            
+            {lastInviteLink ? (
+              <div className="p-8 text-center space-y-6">
+                <div className="w-20 h-20 bg-emerald-500/20 text-emerald-500 rounded-full flex items-center justify-center mx-auto mb-2">
+                  <Plus className="w-10 h-10 rotate-45" />
+                </div>
+                <div>
+                  <h3 className="text-2xl font-bold text-white">Convite Enviado!</h3>
+                  <p className="text-slate-400 mt-2">Um e-mail de ativação foi enviado para <b>{email}</b>.</p>
+                </div>
+                
+                <div className="bg-slate-900/50 border border-white/5 rounded-2xl p-4 text-left">
+                  <p className="text-xs text-slate-500 mb-2 uppercase font-bold tracking-wider">Link de Ativação (Fallback)</p>
+                  <div className="flex gap-2">
+                    <input readOnly value={lastInviteLink} className="flex-1 bg-black/20 border-none text-xs text-brand truncate p-2 rounded-lg" />
+                    <button 
+                      onClick={() => copyToClipboard(lastInviteLink)}
+                      className="bg-brand/10 hover:bg-brand/20 text-brand px-3 py-1 rounded-lg text-xs font-bold transition-colors"
+                    >
+                      Copiar
+                    </button>
+                  </div>
+                </div>
+
+                <button 
+                  onClick={() => setIsModalOpen(false)}
+                  className="w-full bg-slate-800 hover:bg-slate-700 text-white font-bold py-3 rounded-xl transition-colors"
+                >
+                  Concluir
                 </button>
               </div>
-            </form>
+            ) : (
+              <form onSubmit={handleCreateAluno} className="p-6 space-y-4">
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-slate-300">Nome do Aluno</label>
+                  <input type="text" value={nome} onChange={e => setNome(e.target.value)} required placeholder="Ex: Carlos Silva"
+                    className="w-full bg-slate-900 border border-white/10 rounded-xl px-4 py-3 outline-none focus:border-brand transition-colors" />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-slate-300">E-mail de Acesso</label>
+                  <input type="email" value={email} onChange={e => setEmail(e.target.value)} required placeholder="aluno@email.com"
+                    className="w-full bg-slate-900 border border-white/10 rounded-xl px-4 py-3 outline-none focus:border-brand transition-colors" />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-slate-300">Objetivo</label>
+                  <select value={objetivo} onChange={e => setObjetivo(e.target.value)}
+                    className="w-full bg-slate-900 border border-white/10 rounded-xl px-4 py-3 outline-none focus:border-brand transition-colors">
+                    <option value="">Selecionar objetivo...</option>
+                    <option value="Hipertrofia">Hipertrofia</option>
+                    <option value="Emagrecimento">Emagrecimento</option>
+                    <option value="Performance">Performance</option>
+                    <option value="Força">Força</option>
+                    <option value="Saúde e Qualidade de Vida">Saúde e Qualidade de Vida</option>
+                  </select>
+                </div>
+                <div className="pt-4 flex gap-3">
+                  <button type="button" onClick={() => setIsModalOpen(false)}
+                    className="flex-1 px-4 py-3 border border-white/10 rounded-xl font-medium hover:bg-white/5 transition-colors">
+                    Cancelar
+                  </button>
+                  <button type="submit" disabled={saving}
+                    className="flex-1 px-4 py-3 bg-brand hover:bg-brand-dark text-white rounded-xl font-bold transition-all shadow-lg shadow-brand/20 disabled:opacity-50 flex items-center justify-center gap-2">
+                    {saving ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Enviar Convite'}
+                  </button>
+                </div>
+              </form>
+            )}
           </div>
         </div>
       )}

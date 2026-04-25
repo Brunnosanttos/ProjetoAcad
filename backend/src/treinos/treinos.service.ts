@@ -24,9 +24,13 @@ export class TreinosService {
     });
   }
 
-  findAll(personalId?: string) {
+  findAll(personalId?: string, alunoId?: string) {
+    const where: any = {};
+    if (personalId) where.personal_id = personalId;
+    if (alunoId) where.alunos_vinculados = { some: { aluno_id: alunoId } };
+
     return this.prisma.treino.findMany({
-      where: personalId ? { personal_id: personalId } : {},
+      where,
       include: {
         _count: { select: { exercicios: true } }
       }

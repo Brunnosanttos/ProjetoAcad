@@ -9,13 +9,19 @@ export class ExerciciosController {
 
   @Get()
   findAll(@Query('search') search?: string, @Req() req?: any) {
-    const personalId = req?.user?.personal?.id;
+    let personalId = req?.user?.personal?.id;
+    if (req?.user?.type === 'ALUNO') {
+      personalId = req?.user?.aluno?.personal_id;
+    }
     return this.exerciciosService.findAll(search, personalId);
   }
 
   @Post()
   create(@Body() data: any, @Req() req: any) {
-    const personalId = req?.user?.personal?.id;
+    let personalId = req?.user?.personal?.id;
+    if (req?.user?.type === 'ALUNO') {
+      personalId = req?.user?.aluno?.personal_id;
+    }
     return this.exerciciosService.create({ ...data, personal_id: personalId });
   }
 }
