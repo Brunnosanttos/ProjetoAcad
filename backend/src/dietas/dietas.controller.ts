@@ -46,4 +46,14 @@ export class DietasController {
   remove(@Param('id') id: string) {
     return this.dietasService.remove(id);
   }
+
+  @Patch('alimentos/:id')
+  updateAlimento(@Param('id') id: string, @Body() body: { quantidade: number }) {
+    return this.dietasService.updateAlimentoNaDieta(id, body.quantidade);
+  }
+
+  @Delete('alimentos/:id')
+  removerAlimento(@Param('id') id: string) {
+    return this.dietasService.removerAlimentoDaDieta(id);
+  }
 }

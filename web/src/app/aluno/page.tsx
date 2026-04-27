@@ -118,17 +118,18 @@ export default function AlunoDashboard() {
     </div>
   );
 
-  const evolucoes = aluno?.evolucoes || [];
+  const allEvolucoes = [...(aluno?.evolucoes || []), ...(aluno?.avaliacoes_fisicas || [])]
+    .sort((a, b) => new Date(a.data).getTime() - new Date(b.data).getTime());
+
   const dieta = aluno?.dietas?.[0];
   const alimentos = dieta?.alimentos || [];
-  const treinos = aluno?.personal ? [] : [];
-
+  
   const totalKcal = alimentos.reduce((s: number, a: any) => s + ((a.alimento.calorias * a.quantidade) / 100), 0);
   const totalProt = alimentos.reduce((s: number, a: any) => s + ((a.alimento.proteina * a.quantidade) / 100), 0);
   const totalCarb = alimentos.reduce((s: number, a: any) => s + ((a.alimento.carboidrato * a.quantidade) / 100), 0);
 
-  const pesoAtual = evolucoes[evolucoes.length - 1]?.peso || aluno?.peso_atual;
-  const bfAtual = evolucoes[evolucoes.length - 1]?.medidas?.bf || aluno?.bf_atual;
+  const pesoAtual = allEvolucoes[allEvolucoes.length - 1]?.peso || aluno?.peso_atual;
+  const bfAtual = allEvolucoes[allEvolucoes.length - 1]?.percentual_gordura ?? allEvolucoes[allEvolucoes.length - 1]?.medidas?.bf ?? aluno?.bf_atual;
 
   const avatarUrl = user?.avatar_url ||
     `https://api.dicebear.com/7.x/initials/svg?seed=${user?.name}&backgroundColor=1e3a5f`;
@@ -201,7 +202,7 @@ export default function AlunoDashboard() {
           { label: 'Peso Atual', value: pesoAtual ? `${pesoAtual} kg` : '—', icon: Scale, color: 'text-blue-400', bg: 'bg-blue-500/10' },
           { label: 'Gordura Corp.', value: bfAtual ? `${bfAtual}%` : '—', icon: Activity, color: 'text-accent', bg: 'bg-accent/10' },
           { label: 'Kcal/dia', value: totalKcal ? Math.round(totalKcal).toString() : '—', icon: Flame, color: 'text-orange-400', bg: 'bg-orange-500/10' },
-          { label: 'Avaliações', value: evolucoes.length.toString(), icon: TrendingUp, color: 'text-emerald-400', bg: 'bg-emerald-500/10' },
+          { label: 'Avaliações', value: allEvolucoes.length.toString(), icon: TrendingUp, color: 'text-emerald-400', bg: 'bg-emerald-500/10' },
         ].map((s) => (
           <div key={s.label} className="glass-card p-5 rounded-2xl border border-white/5 relative overflow-hidden group">
             <div className={`absolute -right-4 -top-4 w-16 h-16 rounded-full ${s.bg} blur-xl group-hover:scale-150 transition-transform duration-500`} />
@@ -283,17 +284,17 @@ export default function AlunoDashboard() {
           </button>
         </div>
 
-        {evolucoes.length === 0 ? (
-          <p className="text-slate-500 text-sm">Nenhum check-in registrado ainda. Aguarde seu personal registrar sua avaliação.</p>
+        {allEvolucoes.length === 0 ? (
+          <p className="text-slate-500 text-sm">Nenhum registro de evolução encontrado. Aguarde seu personal registrar sua avaliação.</p>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div className="p-6 bg-white/[0.02] border border-white/5 rounded-3xl space-y-2">
               <p className="text-xs font-bold text-slate-500 uppercase">Peso Atual</p>
               <p className="text-3xl font-black text-white">{pesoAtual || '—'} <span className="text-sm font-normal text-slate-600">kg</span></p>
-              {evolucoes.length >= 2 && (
-                <p className={`text-[10px] font-bold flex items-center gap-1 ${evolucoes[evolucoes.length - 1].peso < evolucoes[evolucoes.length - 2].peso ? 'text-emerald-500' : 'text-red-400'}`}>
-                  {evolucoes[evolucoes.length - 1].peso < evolucoes[evolucoes.length - 2].peso ? '↓' : '↑'}
-                  {Math.abs(evolucoes[evolucoes.length - 1].peso - evolucoes[evolucoes.length - 2].peso).toFixed(1)}kg desde a última avaliação
+              {allEvolucoes.length >= 2 && (
+                <p className={`text-[10px] font-bold flex items-center gap-1 ${allEvolucoes[allEvolucoes.length - 1].peso < allEvolucoes[allEvolucoes.length - 2].peso ? 'text-emerald-500' : 'text-red-400'}`}>
+                  {allEvolucoes[allEvolucoes.length - 1].peso < allEvolucoes[allEvolucoes.length - 2].peso ? '↓' : '↑'}
+                  {Math.abs(allEvolucoes[allEvolucoes.length - 1].peso - allEvolucoes[allEvolucoes.length - 2].peso).toFixed(1)}kg desde a última avaliação
                 </p>
               )}
             </div>
@@ -303,9 +304,9 @@ export default function AlunoDashboard() {
             </div>
             <div className="p-6 bg-white/[0.02] border border-white/5 rounded-3xl space-y-2">
               <p className="text-xs font-bold text-slate-500 uppercase">Avaliações Feitas</p>
-              <p className="text-3xl font-black text-white">{evolucoes.length}</p>
+              <p className="text-3xl font-black text-white">{allEvolucoes.length}</p>
               <p className="text-xs text-slate-500">
-                Última: {new Date(evolucoes[evolucoes.length - 1].data).toLocaleDateString('pt-BR')}
+                Última: {new Date(allEvolucoes[allEvolucoes.length - 1].data).toLocaleDateString('pt-BR')}
               </p>
             </div>
           </div>

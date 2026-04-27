@@ -18,6 +18,9 @@ export default function RegisterPage() {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState('');
+  const [step, setStep] = useState<'register' | 'verify'>('register');
+  const [code, setCode] = useState('');
+  const [verifying, setVerifying] = useState(false);
 
   const passwordStrength = () => {
     if (password.length === 0) return 0;
@@ -58,8 +61,7 @@ export default function RegisterPage() {
       const data = await res.json();
 
       if (res.ok) {
-        setSuccess(true);
-        setTimeout(() => router.push('/'), 2500);
+        setStep('verify');
       } else {
         setError(data.message || 'Erro ao criar conta. Tente novamente.');
       }
@@ -67,6 +69,49 @@ export default function RegisterPage() {
       setError('Não foi possível conectar ao servidor.');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleVerify = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setVerifying(true);
+
+    try {
+      const res = await fetch('http://localhost:3001/auth/verify-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, code }),
+      });
+
+      const data = await res.json();
+
+      if (res.ok) {
+        setSuccess(true);
+        setTimeout(() => router.push('/'), 2500);
+      } else {
+        setError(data.message || 'Código inválido.');
+      }
+    } catch (err) {
+      setError('Erro ao verificar código.');
+    } finally {
+      setVerifying(false);
+    }
+  };
+
+  const handleResendCode = async () => {
+    setError('');
+    try {
+      const res = await fetch('http://localhost:3001/auth/resend-code', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
+      });
+      if (res.ok) {
+        alert('Novo código enviado!');
+      }
+    } catch (err) {
+      setError('Erro ao reenviar código.');
     }
   };
 
@@ -137,8 +182,14 @@ export default function RegisterPage() {
           </div>
 
           <div className="mb-8">
-            <h2 className="text-3xl font-bold mb-2">Criar sua conta</h2>
-            <p className="text-slate-400">Preencha os dados abaixo para começar gratuitamente.</p>
+            <h2 className="text-3xl font-bold mb-2">
+              {step === 'register' ? 'Criar sua conta' : 'Verifique seu e-mail'}
+            </h2>
+            <p className="text-slate-400">
+              {step === 'register' 
+                ? 'Preencha os dados abaixo para começar gratuitamente.' 
+                : `Enviamos um código de 6 dígitos para ${email}`}
+            </p>
           </div>
 
           {success ? (
@@ -146,9 +197,56 @@ export default function RegisterPage() {
               <div className="w-20 h-20 rounded-full bg-emerald-500/10 border-2 border-emerald-500/30 flex items-center justify-center mx-auto">
                 <CheckCircle className="w-10 h-10 text-emerald-500" />
               </div>
-              <h3 className="text-2xl font-bold text-white">Conta criada!</h3>
-              <p className="text-slate-400">Redirecionando para o login...</p>
+              <h3 className="text-2xl font-bold text-white">E-mail verificado!</h3>
+              <p className="text-slate-400">Sua conta está ativa. Redirecionando...</p>
             </div>
+          ) : step === 'verify' ? (
+            <form onSubmit={handleVerify} className="space-y-6">
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-slate-300">Código de Verificação</label>
+                <input
+                  type="text"
+                  maxLength={6}
+                  value={code}
+                  onChange={e => setCode(e.target.value.replace(/\D/g, ''))}
+                  required
+                  placeholder="000000"
+                  className="w-full bg-slate-900 border border-slate-800 rounded-xl py-4 text-center text-3xl font-bold tracking-[10px] outline-none focus:border-brand focus:ring-1 focus:ring-brand transition-all text-slate-100 placeholder-slate-800"
+                />
+              </div>
+
+              {error && (
+                <div className="p-3 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 text-sm animate-in fade-in duration-200">
+                  {error}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={verifying || code.length < 6}
+                className="w-full bg-gradient-to-r from-brand to-brand-dark text-white font-bold rounded-xl px-4 py-4 flex items-center justify-center gap-2 hover:opacity-90 active:scale-[0.98] transition-all disabled:opacity-50 shadow-lg shadow-brand/20"
+              >
+                {verifying ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Confirmar E-mail'}
+              </button>
+
+              <div className="text-center">
+                <button
+                  type="button"
+                  onClick={handleResendCode}
+                  className="text-sm text-slate-400 hover:text-brand transition-colors"
+                >
+                  Não recebeu o código? <span className="font-semibold text-brand">Reenviar</span>
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setStep('register')}
+                className="w-full flex items-center justify-center gap-2 text-sm text-slate-500 hover:text-slate-300 transition-colors"
+              >
+                <ArrowLeft className="w-4 h-4" /> Voltar para o cadastro
+              </button>
+            </form>
           ) : (
             <form onSubmit={handleRegister} className="space-y-5">
               {/* Name */}

@@ -46,13 +46,11 @@ export class AlunosService {
           user_id: user.id,
           personal_id: personalId,
           objetivo: objetivo || 'Definir objetivo',
-          peso_atual: createData.peso || 0,
-          bf_atual: createData.bf || 0,
         },
       });
 
       // Create initial empty Dieta
-      await tx.dieta.create({ data: { aluno_id: novoAluno.id } });
+      await tx.dieta.create({ data: { aluno_id: novoAluno.id, nome: 'Dieta Principal' } });
 
       return { ...novoAluno, user };
     });
@@ -118,17 +116,28 @@ export class AlunosService {
     return this.prisma.aluno.findMany({ include });
   }
 
-  findOne(id: string) {
-    return this.prisma.aluno.findUnique({
+  async findOne(id: string) {
+    let aluno = await this.prisma.aluno.findUnique({
       where: { id },
       include: {
         user: true,
         personal: { include: { user: true } },
         dietas: { include: { alimentos: { include: { alimento: true } } } },
         evolucoes: { orderBy: { data: 'asc' } },
+        avaliacoes_fisicas: { orderBy: { data: 'desc' } },
         treinos_vinculados: { include: { treino: { include: { _count: { select: { exercicios: true } } } } } }
       },
     });
+
+    if (aluno && (!aluno.dietas || aluno.dietas.length === 0)) {
+      const novaDieta = await this.prisma.dieta.create({
+        data: { aluno_id: aluno.id, nome: 'Dieta Principal' },
+        include: { alimentos: { include: { alimento: true } } }
+      });
+      aluno.dietas = [novaDieta];
+    }
+
+    return aluno;
   }
 
   update(id: string, updateAlunoDto: any) {

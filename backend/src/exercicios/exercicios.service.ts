@@ -25,6 +25,14 @@ export class ExerciciosService {
   }
 
   create(data: { nome: string; descricao?: string; video_url?: string; personal_id?: string }) {
-    return this.prisma.exercicio.create({ data });
+    return this.prisma.exercicio.create({ 
+      data: {
+        nome: data.nome,
+        descricao: data.descricao,
+        video_url: data.video_url,
+        personal_id: data.personal_id,
+        musculo: 'Geral' // Default value
+      } 
+    });
   }
 }

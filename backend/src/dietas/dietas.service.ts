@@ -144,7 +144,8 @@ export class DietasService {
       data: {
         dieta_id: dietaId,
         alimento_id: alimentoId,
-        quantidade
+        quantidade,
+        refeicao: 'Geral'
       },
       include: { alimento: true }
     });

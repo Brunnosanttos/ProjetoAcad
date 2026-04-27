@@ -11,15 +11,7 @@ export class EvolucaoService {
         data: createEvolucaoDto,
       });
 
-      // Update student's current status for faster listing
-      await tx.aluno.update({
-        where: { id: createEvolucaoDto.aluno_id },
-        data: {
-          peso_atual: createEvolucaoDto.peso,
-          bf_atual: createEvolucaoDto.medidas?.bf || undefined
-        }
-      });
-
+      // No longer updating aluno.peso_atual as it was removed from schema
       return evolucao;
     });
   }

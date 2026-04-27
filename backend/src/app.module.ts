@@ -14,6 +14,8 @@ import { MailModule } from './mail/mail.module';
 import { InvitesModule } from './invites/invites.module';
 
 import { UploadsController } from './uploads/uploads.controller';
+import { AvaliacoesModule } from './avaliacoes/avaliacoes.module';
+import { NutricaoModule } from './nutricao/nutricao.module';
 
 @Module({
   imports: [
@@ -26,7 +28,9 @@ import { UploadsController } from './uploads/uploads.controller';
     ExerciciosModule, 
     PrismaModule, 
     MailModule,
-    InvitesModule
+    InvitesModule,
+    AvaliacoesModule,
+    NutricaoModule
   ],
   controllers: [AppController, UploadsController],
   providers: [AppService, PrismaService],

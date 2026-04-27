@@ -27,7 +27,7 @@ export class TreinosService {
   findAll(personalId?: string, alunoId?: string) {
     const where: any = {};
     if (personalId) where.personal_id = personalId;
-    if (alunoId) where.alunos_vinculados = { some: { aluno_id: alunoId } };
+    if (alunoId) where.alunos = { some: { aluno_id: alunoId } };
 
     return this.prisma.treino.findMany({
       where,

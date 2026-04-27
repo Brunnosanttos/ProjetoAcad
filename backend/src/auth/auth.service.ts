@@ -24,7 +24,7 @@ export class AuthService {
     }
 
     if (user.status !== 'ativo') {
-      throw new UnauthorizedException('Conta ainda não ativada. Verifique seu e-mail para definir sua senha.');
+      throw new UnauthorizedException('Conta ainda não ativada. Verifique seu e-mail para confirmar seu cadastro.');
     }
 
     if (!user.password) {
@@ -230,5 +230,52 @@ export class AuthService {
     });
 
     return { message: 'Conta ativada com sucesso! Agora você pode fazer login.' };
+  }
+
+  async verifyEmailCode(data: any) {
+    const { email, code } = data;
+
+    const user = await this.prisma.user.findFirst({
+      where: {
+        email,
+        verification_code: code,
+        status: 'pendente',
+      },
+    });
+
+    if (!user) {
+      throw new BadRequestException('Código de verificação inválido ou e-mail incorreto.');
+    }
+
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: {
+        status: 'ativo',
+        verification_code: null,
+      },
+    });
+
+    return { message: 'E-mail verificado com sucesso! Você já pode fazer login.' };
+  }
+
+  async resendVerificationCode(email: string) {
+    const user = await this.prisma.user.findFirst({
+      where: { email, status: 'pendente' },
+    });
+
+    if (!user) {
+      throw new BadRequestException('Usuário não encontrado ou já está ativo.');
+    }
+
+    const code = Math.floor(100000 + Math.random() * 900000).toString();
+
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: { verification_code: code },
+    });
+
+    await this.mailService.sendVerificationCode(user.email, user.name, code);
+
+    return { message: 'Novo código enviado para o seu e-mail.' };
   }
 }

@@ -13,6 +13,7 @@ export default function AlunoEvolucaoPage() {
   const [loading, setLoading] = useState(true);
   const [alunoId, setAlunoId] = useState<string | null>(null);
   const [selectedEvo, setSelectedEvo] = useState<any>(null);
+  const [showModalMeasures, setShowModalMeasures] = useState(false);
 
   useEffect(() => {
     const userData = localStorage.getItem('user');
@@ -28,8 +29,22 @@ export default function AlunoEvolucaoPage() {
 
   const fetchEvolucoes = async (id: string) => {
     try {
-      const res = await fetch(`${API}/evolucao?aluno_id=${id}`, { headers: { Authorization: `Bearer ${token()}` } });
-      if (res.ok) setEvolucoes(await res.json());
+      const [resEvo, resAva] = await Promise.all([
+        fetch(`${API}/evolucao?aluno_id=${id}`, { headers: { Authorization: `Bearer ${token()}` } }),
+        fetch(`${API}/avaliacoes/aluno/${id}`, { headers: { Authorization: `Bearer ${token()}` } })
+      ]);
+
+      let evos = [];
+      let avas = [];
+
+      if (resEvo.ok) evos = await resEvo.json();
+      if (resAva.ok) avas = await resAva.json();
+
+      // Normalize avas to look like evos for the list if needed, 
+      // but the UI should handle both.
+      setEvolucoes([...evos, ...avas]);
+    } catch (err) {
+      console.error(err);
     } finally { setLoading(false); }
   };
 
@@ -68,7 +83,10 @@ export default function AlunoEvolucaoPage() {
             </div>
             <div className="glass-card p-6 rounded-3xl border border-white/5 space-y-2">
               <div className="flex items-center gap-2 text-slate-400 mb-4"><Activity className="w-5 h-5" /> <span className="text-sm font-bold uppercase tracking-wide">Gordura Corp.</span></div>
-              <p className="text-4xl font-black text-accent">{latest?.medidas?.bf ?? '—'}<span className="text-lg font-normal text-slate-500">%</span></p>
+              <p className="text-4xl font-black text-accent">
+                {latest?.percentual_gordura ?? latest?.medidas?.bf ?? '—'}
+                <span className="text-lg font-normal text-slate-500">%</span>
+              </p>
             </div>
             <div className="glass-card p-6 rounded-3xl border border-white/5 space-y-2">
               <div className="flex items-center gap-2 text-slate-400 mb-4"><TrendingUp className="w-5 h-5" /> <span className="text-sm font-bold uppercase tracking-wide">Total de Avaliações</span></div>
@@ -132,9 +150,14 @@ export default function AlunoEvolucaoPage() {
                       className="hover:bg-white/[0.05] cursor-pointer transition-colors group"
                       onClick={() => setSelectedEvo(e)}
                     >
-                      <td className="p-4 text-slate-300 font-medium">{new Date(e.data).toLocaleDateString('pt-BR')}</td>
+                      <td className="p-4 text-slate-300 font-medium">
+                        {new Date(e.data).toLocaleDateString('pt-BR')}
+                        {e.protocolo && <span className="block text-[8px] text-brand font-bold uppercase">{e.protocolo}</span>}
+                      </td>
                       <td className="p-4 text-center font-bold text-white">{e.peso} kg</td>
-                      <td className="p-4 text-center text-accent font-semibold">{e.medidas?.bf ? `${e.medidas.bf}%` : '—'}</td>
+                      <td className="p-4 text-center text-accent font-semibold">
+                        {e.percentual_gordura ?? e.medidas?.bf ?? '—'}%
+                      </td>
                       <td className="p-4 text-center">
                         {diff !== null
                           ? <span className={`font-bold ${diff < 0 ? 'text-emerald-400' : 'text-red-400'}`}>{diff > 0 ? '+' : ''}{diff.toFixed(1)} kg</span>
@@ -191,15 +214,74 @@ export default function AlunoEvolucaoPage() {
             </div>
 
             <div className="p-6 overflow-y-auto space-y-8">
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <div className="p-4 bg-white/[0.03] border border-white/5 rounded-2xl text-center">
                   <p className="text-xs text-slate-500 uppercase font-bold mb-1">Peso</p>
-                  <p className="text-3xl font-black text-white">{selectedEvo.peso} <span className="text-sm font-normal text-slate-500">kg</span></p>
+                  <p className="text-xl font-black text-white">{selectedEvo.peso} <span className="text-xs font-normal text-slate-500">kg</span></p>
                 </div>
                 <div className="p-4 bg-white/[0.03] border border-white/5 rounded-2xl text-center">
-                  <p className="text-xs text-slate-500 uppercase font-bold mb-1">Gordura (BF)</p>
-                  <p className="text-3xl font-black text-accent">{selectedEvo.medidas?.bf || '—'}<span className="text-sm font-normal text-slate-500">%</span></p>
+                  <p className="text-xs text-slate-500 uppercase font-bold mb-1">BF</p>
+                  <p className="text-xl font-black text-accent">{selectedEvo.percentual_gordura ?? selectedEvo.medidas?.bf ?? '—'}<span className="text-xs font-normal text-slate-500">%</span></p>
                 </div>
+                <div className="p-4 bg-white/[0.03] border border-white/5 rounded-2xl text-center">
+                  <p className="text-xs text-slate-500 uppercase font-bold mb-1">M. Magra</p>
+                  <p className="text-xl font-black text-emerald-500">{selectedEvo.massa_magra ?? '—'}<span className="text-xs font-normal text-slate-500">kg</span></p>
+                </div>
+                <div className="p-4 bg-white/[0.03] border border-white/5 rounded-2xl text-center">
+                  <p className="text-xs text-slate-500 uppercase font-bold mb-1">M. Gorda</p>
+                  <p className="text-xl font-black text-red-500">{selectedEvo.massa_gorda ?? '—'}<span className="text-xs font-normal text-slate-500">kg</span></p>
+                </div>
+              </div>
+
+              {/* Medidas Detalhadas (Collapsible) */}
+              <div className="space-y-3">
+                <button 
+                  onClick={() => setShowModalMeasures(!showModalMeasures)}
+                  className="w-full flex items-center justify-between p-4 bg-white/[0.02] border border-white/5 rounded-2xl hover:bg-white/[0.05] transition-all group"
+                >
+                  <div className="flex items-center gap-2">
+                    <Activity className="w-4 h-4 text-brand" />
+                    <span className="text-sm font-bold text-slate-300 uppercase tracking-wider">Ver Medidas Detalhadas</span>
+                  </div>
+                  <span className="text-brand text-xs font-bold group-hover:underline">
+                    {showModalMeasures ? 'Ocultar' : 'Expandir'}
+                  </span>
+                </button>
+
+                {showModalMeasures && (
+                  <div className="p-6 bg-white/[0.01] border border-white/5 rounded-2xl animate-in slide-in-from-top-2 duration-200">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                      {/* Perímetros */}
+                      <div className="space-y-3">
+                        <h4 className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-2">Antropometria (cm)</h4>
+                        <div className="grid grid-cols-2 gap-x-4 gap-y-2">
+                          {['pescoco', 'ombro', 'torax', 'cintura', 'abdome', 'quadril', 'braco_dir', 'braco_esq', 'coxa_dir', 'coxa_esq', 'panturrilha_dir', 'panturrilha_esq'].map(f => (
+                            selectedEvo[f] && (
+                              <div key={f} className="flex justify-between border-b border-white/5 pb-1">
+                                <span className="text-[10px] text-slate-500 uppercase">{f.replace('_', ' ')}</span>
+                                <span className="text-xs font-bold text-slate-300">{selectedEvo[f]} cm</span>
+                              </div>
+                            )
+                          ))}
+                        </div>
+                      </div>
+                      {/* Dobras */}
+                      <div className="space-y-3">
+                        <h4 className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-2">Dobras Cutâneas (mm)</h4>
+                        <div className="grid grid-cols-1 gap-y-2">
+                          {['dobra_tricipital', 'dobra_subescapular', 'dobra_suprailiaca', 'dobra_abdominal', 'dobra_peitoral', 'dobra_axilar_media', 'dobra_coxa'].map(f => (
+                            selectedEvo[f] && (
+                              <div key={f} className="flex justify-between border-b border-white/5 pb-1">
+                                <span className="text-[10px] text-slate-500 uppercase">{f.replace('dobra_', '').replace('_', ' ')}</span>
+                                <span className="text-xs font-bold text-slate-300">{selectedEvo[f]} mm</span>
+                              </div>
+                            )
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
 
               {selectedEvo.fotos && Array.isArray(selectedEvo.fotos) && selectedEvo.fotos.length > 0 && (

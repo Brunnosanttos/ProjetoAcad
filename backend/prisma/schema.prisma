@@ -20,7 +20,10 @@ model User {
   plan_type          String    @default("FREE") // "FREE" | "PREMIUM"
   avatar_url         String?
   status             String    @default("ativo") // "pendente" | "ativo"
+  gender             String?   // "MASCULINO" | "FEMININO"
+  birth_date         DateTime?
   activation_token   String?
+  verification_code  String?
   token_expiration   DateTime?
   created_at         DateTime  @default(now())
 
@@ -37,9 +40,9 @@ model Personal {
   user    User   @relation(fields: [user_id], references: [id], onDelete: Cascade)
 
   alunos     Aluno[]
+  invites    Invite[]
   treinos    Treino[]
   exercicios Exercicio[]
-  invites    Invite[]
 
   @@map("personals")
 }
@@ -47,20 +50,36 @@ model Personal {
 model Aluno {
   id          String   @id @default(uuid())
   user_id     String   @unique
-  personal_id String
-  
-  objetivo    String?
-  peso_atual  Float    @default(0)
-  bf_atual    Float    @default(0)
-  
   user        User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
-  personal    Personal @relation(fields: [personal_id], references: [id])
+  personal_id String
+  personal    Personal @relation(fields: [personal_id], references: [id], onDelete: Cascade)
 
+  objetivo    String?
+  
   dietas      Dieta[]
   evolucoes   Evolucao[]
   treinos_vinculados TreinoAluno[]
+  avaliacoes_fisicas AvaliacaoFisica[]
+  nutritional_goal   NutritionalGoal?
 
   @@map("alunos")
+}
+
+model Exercicio {
+  id          String   @id @default(uuid())
+  personal_id String?
+  nome        String
+  musculo     String?
+  equipamento String?
+  descricao   String?
+  video_url   String?
+  created_at  DateTime @default(now())
+
+  personal    Personal? @relation(fields: [personal_id], references: [id], onDelete: Cascade)
+
+  treinos     TreinoExercicio[]
+
+  @@map("exercicios")
 }
 
 model Treino {
@@ -68,25 +87,13 @@ model Treino {
   personal_id String
   nome        String
   descricao   String?
-  
+  created_at  DateTime @default(now())
+
   personal    Personal @relation(fields: [personal_id], references: [id], onDelete: Cascade)
   exercicios  TreinoExercicio[]
-  alunos_vinculados TreinoAluno[]
+  alunos      TreinoAluno[]
 
   @@map("treinos")
-}
-
-model Exercicio {
-  id          String   @id @default(uuid())
-  nome        String
-  descricao   String?
-  video_url   String?
-  personal_id String?  // null = global (default), set = only visible to this personal
-
-  treinos     TreinoExercicio[]
-  personal    Personal? @relation(fields: [personal_id], references: [id], onDelete: Cascade)
-
-  @@map("exercicios")
 }
 
 model TreinoExercicio {
@@ -94,47 +101,53 @@ model TreinoExercicio {
   treino_id    String
   exercicio_id String
   series       Int
-  repeticoes   String // e.g., "10-12" or "15"
-  carga        String? // e.g., "50kg"
+  repeticoes   String
+  descanso     String?
+  ordem        Int
 
-  treino       Treino    @relation(fields: [treino_id], references: [id], onDelete: Cascade)
-  exercicio    Exercicio @relation(fields: [exercicio_id], references: [id])
+  treino    Treino    @relation(fields: [treino_id], references: [id], onDelete: Cascade)
+  exercicio Exercicio @relation(fields: [exercicio_id], references: [id], onDelete: Cascade)
 
   @@map("treino_exercicios")
 }
 
 model TreinoAluno {
   id        String @id @default(uuid())
-  aluno_id  String
   treino_id String
-  
-  aluno     Aluno  @relation(fields: [aluno_id], references: [id], onDelete: Cascade)
-  treino    Treino @relation(fields: [treino_id], references: [id], onDelete: Cascade)
+  aluno_id  String
 
-  @@unique([aluno_id, treino_id])
+  treino Treino @relation(fields: [treino_id], references: [id], onDelete: Cascade)
+  aluno  Aluno  @relation(fields: [aluno_id], references: [id], onDelete: Cascade)
+
   @@map("treino_alunos")
 }
 
 model Dieta {
-  id       String @id @default(uuid())
-  aluno_id String
+  id          String   @id @default(uuid())
+  aluno_id    String
+  nome        String
+  descricao   String?
+  ativa       Boolean  @default(true)
+  created_at  DateTime @default(now())
 
-  aluno    Aluno  @relation(fields: [aluno_id], references: [id], onDelete: Cascade)
+  aluno     Aluno    @relation(fields: [aluno_id], references: [id], onDelete: Cascade)
   alimentos DietaAlimento[]
 
   @@map("dietas")
 }
 
 model Alimento {
-  id          String @id @default(uuid())
-  nome        String
-  calorias    Float
-  proteina    Float
-  carboidrato Float
-  gordura     Float
-  source      String // "nutritionix", "edamam", or "local"
-
-  dietas      DietaAlimento[]
+  id           String @id @default(uuid())
+  nome         String @unique
+  calorias     Float
+  proteina     Float
+  carboidrato  Float
+  gordura      Float
+  porcao       Int    @default(100) // base porcao em g/ml
+  unidade      String @default("g")
+  source       String @default("api") // "api" | "manual"
+  
+  dietas       DietaAlimento[]
 
   @@map("alimentos")
 }
@@ -143,10 +156,11 @@ model DietaAlimento {
   id          String @id @default(uuid())
   dieta_id    String
   alimento_id String
-  quantidade  Float  // em gramas
+  quantidade  Float // em gramas/ml
+  refeicao    String // "Cafe da Manha", "Almoco", etc
 
-  dieta       Dieta    @relation(fields: [dieta_id], references: [id], onDelete: Cascade)
-  alimento    Alimento @relation(fields: [alimento_id], references: [id])
+  dieta    Dieta    @relation(fields: [dieta_id], references: [id], onDelete: Cascade)
+  alimento Alimento @relation(fields: [alimento_id], references: [id], onDelete: Cascade)
 
   @@map("dieta_alimentos")
 }
@@ -163,6 +177,71 @@ model Evolucao {
   aluno    Aluno    @relation(fields: [aluno_id], references: [id], onDelete: Cascade)
   
   @@map("evolucao")
+}
+
+model AvaliacaoFisica {
+  id           String   @id @default(uuid())
+  aluno_id     String
+  data         DateTime @default(now())
+  
+  // Medidas Antropométricas (cm)
+  peso         Float
+  altura       Float
+  pescoco      Float?
+  ombro        Float?
+  torax        Float?
+  cintura      Float?
+  abdome       Float?
+  quadril      Float?
+  braco_dir    Float?
+  braco_esq    Float?
+  antebraco_dir Float?
+  antebraco_esq Float?
+  coxa_dir     Float?
+  coxa_esq     Float?
+  panturrilha_dir Float?
+  panturrilha_esq Float?
+
+  // Dobras Cutâneas (mm) - Para protocolos Pollock/Guedes
+  dobra_tricipital   Float?
+  dobra_subescapular Float?
+  dobra_suprailiaca  Float?
+  dobra_abdominal    Float?
+  dobra_peitoral     Float?
+  dobra_axilar_media Float?
+  dobra_coxa         Float?
+
+  // Resultados Calculados
+  percentual_gordura Float?
+  massa_magra        Float?
+  massa_gorda        Float?
+  protocolo          String? // "Pollock 7", "Pollock 3", "Guedes"
+  
+  observacoes        String?
+  fotos              Json?    // Array of image URLs
+
+  aluno    Aluno    @relation(fields: [aluno_id], references: [id], onDelete: Cascade)
+
+  @@map("avaliacoes_fisicas")
+}
+
+model NutritionalGoal {
+  id           String   @id @default(uuid())
+  aluno_id     String   @unique
+  
+  tdee         Float?   // Total Daily Energy Expenditure
+  bmr          Float?   // Basal Metabolic Rate
+  
+  target_calories Float
+  target_protein  Float // em gramas
+  target_carbs    Float // em gramas
+  target_fats     Float // em gramas
+  
+  updated_at      DateTime @updatedAt
+
+  aluno    Aluno    @relation(fields: [aluno_id], references: [id], onDelete: Cascade)
+
+  @@map("nutritional_goals")
 }
 
 model Invite {

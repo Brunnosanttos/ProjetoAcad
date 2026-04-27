@@ -6,9 +6,9 @@ import { Fancybox } from "@fancyapps/ui";
 import "@fancyapps/ui/dist/fancybox/fancybox.css";
 import Swal from 'sweetalert2';
 import {
-  ArrowLeft, Apple, TrendingUp, Dumbbell, Flame,
+  ArrowLeft, ArrowRight, Apple, TrendingUp, Dumbbell, Flame,
   Loader2, Search, Plus, Target, Scale, Activity,
-  LayoutDashboard, FileText, Egg, Beef, Wheat, Camera, Image, X, Trash2
+  LayoutDashboard, FileText, Egg, Beef, Wheat, Camera, Image, X, Trash2, Edit3
 } from 'lucide-react';
 
 const API = 'http://localhost:3001';
@@ -61,6 +61,31 @@ export default function AlunoPerfilPage() {
   const [linkingTreino, setLinkingTreino] = useState<string | null>(null);
   const [selectedEvo, setSelectedEvo] = useState<any>(null);
 
+  // New Professional Features
+  const [showAvaliacaoForm, setShowAvaliacaoForm] = useState(false);
+  const [protocolo, setProtocolo] = useState('Pollock 7');
+  const [medidas, setMedidas] = useState<any>({
+    peso: '', altura: '', pescoco: '', ombro: '', torax: '', cintura: '', 
+    abdome: '', quadril: '', braco_dir: '', braco_esq: '', antebraco_dir: '', 
+    antebraco_esq: '', coxa_dir: '', coxa_esq: '', panturrilha_dir: '', panturrilha_esq: ''
+  });
+  const [dobras, setDobras] = useState<any>({
+    dobra_tricipital: '', dobra_subescapular: '', dobra_suprailiaca: '', 
+    dobra_abdominal: '', dobra_peitoral: '', dobra_axilar_media: '', dobra_coxa: ''
+  });
+  const [manualBf, setManualBf] = useState('');
+  const [avaliacaoObs, setAvaliacaoObs] = useState('');
+  const [avaliacaoPhotos, setAvaliacaoPhotos] = useState<File[]>([]);
+  const [isUploadingAvaliacao, setIsUploadingAvaliacao] = useState(false);
+  const [showMeasuresForm, setShowMeasuresForm] = useState(false);
+  const [showFoldsForm, setShowFoldsForm] = useState(false);
+  const [showModalMeasures, setShowModalMeasures] = useState(false);
+
+  // Nutrition Goals
+  const [nutriGoal, setNutriGoal] = useState<any>(null);
+  const [calcData, setCalcData] = useState({ weight: '', height: '', activity: 1.2 });
+  const [isCalculatingTDEE, setIsCalculatingTDEE] = useState(false);
+
   const token = () => localStorage.getItem('fit_token') || '';
 
   async function fetchAluno() {
@@ -69,7 +94,10 @@ export default function AlunoPerfilPage() {
       const res = await fetch(`${API}/alunos/${id}`, {
         headers: { Authorization: `Bearer ${token()}` }
       });
-      if (res.ok) setAluno(await res.json());
+      if (res.ok) {
+        const text = await res.text();
+        if (text) setAluno(JSON.parse(text));
+      }
     } finally {
       setLoading(false);
     }
@@ -77,6 +105,7 @@ export default function AlunoPerfilPage() {
 
   useEffect(() => { 
     fetchAluno(); 
+    fetchNutriGoal();
     Fancybox.bind("[data-fancybox]", {
       // Custom options
     });
@@ -84,6 +113,18 @@ export default function AlunoPerfilPage() {
       Fancybox.destroy();
     };
   }, [id]);
+
+  async function fetchNutriGoal() {
+    try {
+      const res = await fetch(`${API}/nutricao/aluno/${id}`, {
+        headers: { Authorization: `Bearer ${token()}` }
+      });
+      if (res.ok) {
+        const text = await res.text();
+        if (text) setNutriGoal(JSON.parse(text));
+      }
+    } catch (err) { console.error(err); }
+  }
 
   useEffect(() => {
     const timer = setTimeout(async () => {
@@ -167,49 +208,181 @@ export default function AlunoPerfilPage() {
     finally { setIsAdding(false); }
   };
 
-  const handleAddEvolucao = async (e: React.FormEvent) => {
+  const handleRemoveFood = async (itemId: string) => {
+    const result = await Swal.fire({
+      title: 'Remover Alimento?',
+      text: "Este item será excluído da dieta.",
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#ef4444',
+      cancelButtonColor: '#334155',
+      confirmButtonText: 'Sim, remover!',
+      cancelButtonText: 'Cancelar',
+      background: '#0f172a',
+      color: '#f8fafc'
+    });
+
+    if (result.isConfirmed) {
+      try {
+        const res = await fetch(`${API}/dietas/alimentos/${itemId}`, {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${token()}` }
+        });
+        if (res.ok) {
+          fetchAluno();
+          Toast.fire({ icon: 'success', title: 'Alimento removido.' });
+        }
+      } catch { Toast.fire({ icon: 'error', title: 'Erro ao remover.' }); }
+    }
+  };
+
+  const handleUpdateFoodQuantity = async (item: any) => {
+    const { value: newQty } = await Swal.fire({
+      title: 'Alterar Quantidade',
+      input: 'number',
+      inputLabel: `Nova quantidade para ${item.alimento.nome} (g)`,
+      inputValue: item.quantidade,
+      showCancelButton: true,
+      confirmButtonText: 'Salvar',
+      cancelButtonText: 'Cancelar',
+      background: '#0f172a',
+      color: '#f8fafc',
+      inputValidator: (value) => {
+        if (!value || Number(value) <= 0) return 'Digite uma quantidade válida!';
+        return null;
+      }
+    });
+
+    if (newQty) {
+      try {
+        const res = await fetch(`${API}/dietas/alimentos/${item.id}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token()}` },
+          body: JSON.stringify({ quantidade: Number(newQty) })
+        });
+        if (res.ok) {
+          fetchAluno();
+          Toast.fire({ icon: 'success', title: 'Quantidade atualizada!' });
+        }
+      } catch { Toast.fire({ icon: 'error', title: 'Erro ao atualizar.' }); }
+    }
+  };
+
+  const handleAddAvaliacao = async (e: React.FormEvent) => {
     e.preventDefault();
     setSavingEvo(true);
     try {
-      const fotos: string[] = [];
+      let photoUrls: string[] = [];
       
-      // Upload all photos
-      for (const photo of evoPhotos) {
-        const formData = new FormData();
-        formData.append('file', photo);
-        const uploadRes = await fetch(`${API}/uploads`, {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${token()}` },
-          body: formData
-        });
-        if (uploadRes.ok) {
-          const uploadData = await uploadRes.json();
-          fotos.push(uploadData.url);
+      // 1. Upload photos first if any
+      if (avaliacaoPhotos.length > 0) {
+        setIsUploadingAvaliacao(true);
+        for (const file of avaliacaoPhotos) {
+          const formData = new FormData();
+          formData.append('file', file);
+          const uploadRes = await fetch(`${API}/uploads`, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${token()}` },
+            body: formData
+          });
+          if (uploadRes.ok) {
+            const uploadData = await uploadRes.json();
+            photoUrls.push(uploadData.url);
+          }
         }
       }
 
-      const res = await fetch(`${API}/evolucao`, {
+      // 2. Map measures safely (only if not empty)
+      const cleanMedidas = Object.keys(medidas).reduce((acc: any, k) => { 
+        if (medidas[k] !== '') acc[k] = Number(medidas[k]); 
+        return acc; 
+      }, {});
+      
+      const cleanDobras = Object.keys(dobras).reduce((acc: any, k) => { 
+        if (dobras[k] !== '') acc[k] = Number(dobras[k]); 
+        return acc; 
+      }, {});
+
+      const res = await fetch(`${API}/avaliacoes`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token()}` },
+        body: JSON.stringify({
+          aluno_id: id,
+          protocolo,
+          ...cleanMedidas,
+          ...cleanDobras,
+          peso: Number(medidas.peso),
+          altura: medidas.altura ? Number(medidas.altura) : null,
+          percentual_gordura: manualBf ? Number(manualBf) : null,
+          observacoes: avaliacaoObs,
+          fotos: photoUrls
+        })
+      });
+
+      if (res.ok) {
+        setShowAvaliacaoForm(false);
+        setAvaliacaoObs('');
+        setAvaliacaoPhotos([]);
+        setManualBf('');
+        fetchAluno();
+        Toast.fire({ icon: 'success', title: 'Avaliação física salva!' });
+      }
+    } catch (err) {
+      console.error(err);
+      Toast.fire({ icon: 'error', title: 'Erro ao salvar avaliação.' });
+    } finally {
+      setSavingEvo(false);
+      setIsUploadingAvaliacao(false);
+    }
+  };
+
+  const handleCalculateTDEE = async () => {
+    setIsCalculatingTDEE(true);
+    try {
+      const res = await fetch(`${API}/nutricao/calcular-tdee/${id}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token()}` },
         body: JSON.stringify({ 
-          aluno_id: id, 
-          peso: Number(evoPeso), 
-          medidas: { bf: Number(evoBf) },
-          fotos: fotos,
-          observacoes: evoObs
+          weight: Number(calcData.weight), 
+          height: Number(calcData.height), 
+          activity_level: Number(calcData.activity) 
         })
       });
-      if (res.ok) { 
-        setShowEvoForm(false); 
-        setEvoPeso(''); 
-        setEvoBf(''); 
-        setEvoObs('');
-        setEvoPhotos([]); 
-        fetchAluno(); 
-        Toast.fire({ icon: 'success', title: 'Avaliação salva com sucesso!' });
+      if (res.ok) {
+        const data = await res.json();
+        setNutriGoal({
+          ...nutriGoal,
+          tdee: data.tdee,
+          bmr: data.bmr,
+          target_calories: data.tdee
+        });
+        Toast.fire({ icon: 'success', title: 'TDEE calculado com sucesso!' });
+      } else {
+        const errData = await res.json().catch(() => ({}));
+        Toast.fire({ icon: 'error', title: errData.message || 'Erro ao calcular TDEE.' });
       }
-    } catch { Toast.fire({ icon: 'error', title: 'Erro ao salvar evolução.' }); }
-    finally { setSavingEvo(false); }
+    } catch (err) {
+      console.error(err);
+      Toast.fire({ icon: 'error', title: 'Erro de conexão.' });
+    } finally {
+      setIsCalculatingTDEE(false);
+    }
+  };
+
+  const handleSaveNutriGoal = async () => {
+    try {
+      const res = await fetch(`${API}/nutricao/aluno/${id}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token()}` },
+        body: JSON.stringify(nutriGoal)
+      });
+      if (res.ok) {
+        Toast.fire({ icon: 'success', title: 'Metas nutricionais salvas!' });
+        fetchNutriGoal();
+      }
+    } catch {
+      Toast.fire({ icon: 'error', title: 'Erro ao salvar metas.' });
+    }
   };
 
   const handleProfilePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -320,8 +493,8 @@ export default function AlunoPerfilPage() {
 
   const tabs: { key: Tab; label: string; icon: any }[] = [
     { key: 'visao-geral', label: 'Visão Geral', icon: LayoutDashboard },
-    { key: 'dieta', label: 'Dieta', icon: Apple },
-    { key: 'evolucao', label: 'Avaliação', icon: TrendingUp },
+    { key: 'dieta', label: 'Nutrição & Macros', icon: Apple },
+    { key: 'evolucao', label: 'Avaliação Física', icon: TrendingUp },
     { key: 'treino', label: 'Treino', icon: Dumbbell },
     { key: 'observacoes', label: 'Observações', icon: FileText },
   ];
@@ -454,60 +627,222 @@ export default function AlunoPerfilPage() {
         </div>
       )}
 
-      {/* ===== TAB: DIETA ===== */}
+      {/* ===== TAB: DIETA (Nutrição & Macros) ===== */}
       {activeTab === 'dieta' && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Macro summary */}
-          <div className="lg:col-span-2 space-y-4">
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-              {[
-                { label: 'Calorias', value: `${Math.round(totalKcal)} kcal`, color: 'text-orange-400', bg: 'bg-orange-500/10' },
-                { label: 'Proteína', value: `${Math.round(totalProt)}g`, color: 'text-emerald-400', bg: 'bg-emerald-500/10' },
-                { label: 'Carboidrato', value: `${Math.round(totalCarb)}g`, color: 'text-blue-400', bg: 'bg-blue-500/10' },
-                { label: 'Gordura', value: `${Math.round(totalGord)}g`, color: 'text-yellow-400', bg: 'bg-yellow-500/10' },
-              ].map(m => (
-                <div key={m.label} className={`glass-card p-4 rounded-xl ${m.bg} border border-white/5`}>
-                  <p className="text-xs text-slate-500 uppercase tracking-wide mb-1">{m.label}</p>
-                  <p className={`text-xl font-bold ${m.color}`}>{m.value}</p>
+          <div className="lg:col-span-2 space-y-6">
+            {/* Macro Goals / Calculator */}
+            <div className="glass-card rounded-2xl p-6 border border-brand/20">
+              <div className="flex justify-between items-center mb-6">
+                <h3 className="font-bold text-lg text-white flex items-center gap-2">
+                  <Target className="w-5 h-5 text-brand" /> Metas Nutricionais
+                </h3>
+                <button 
+                  onClick={handleSaveNutriGoal}
+                  className="px-4 py-2 bg-brand text-white rounded-xl text-sm font-bold hover:bg-brand-dark transition-all"
+                >
+                  Salvar Metas
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                {/* Calculator */}
+                <div className="space-y-4 pr-0 md:pr-6 md:border-r border-white/5">
+                  <h4 className="text-sm font-semibold text-slate-400 uppercase tracking-wider">Calculadora de TDEE</h4>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <label className="text-[10px] text-slate-500 uppercase font-bold">Peso (kg)</label>
+                      <input 
+                        type="number" 
+                        value={calcData.weight} 
+                        onChange={e => setCalcData({...calcData, weight: e.target.value})}
+                        className="w-full bg-slate-900 border border-white/10 rounded-lg px-3 py-2 text-sm outline-none focus:border-brand" 
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-[10px] text-slate-500 uppercase font-bold">Altura (cm)</label>
+                      <input 
+                        type="number" 
+                        value={calcData.height} 
+                        onChange={e => setCalcData({...calcData, height: e.target.value})}
+                        className="w-full bg-slate-900 border border-white/10 rounded-lg px-3 py-2 text-sm outline-none focus:border-brand" 
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[10px] text-slate-500 uppercase font-bold">Nível de Atividade</label>
+                    <select 
+                      value={calcData.activity}
+                      onChange={e => setCalcData({...calcData, activity: Number(e.target.value)})}
+                      className="w-full bg-slate-900 border border-white/10 rounded-lg px-3 py-2 text-sm outline-none focus:border-brand"
+                    >
+                      <option value={1.2}>Sedentário (Pouco/Sem exercício)</option>
+                      <option value={1.375}>Levemente Ativo (1-3 dias/sem)</option>
+                      <option value={1.55}>Moderadamente Ativo (3-5 dias/sem)</option>
+                      <option value={1.725}>Muito Ativo (6-7 dias/sem)</option>
+                      <option value={1.9}>Extremamente Ativo (Atleta/Trabalho pesado)</option>
+                    </select>
+                  </div>
+                  <button 
+                    onClick={handleCalculateTDEE}
+                    disabled={isCalculatingTDEE}
+                    className="w-full py-2 bg-slate-800 text-slate-200 rounded-lg text-xs font-bold hover:bg-slate-700 transition-all flex items-center justify-center gap-2"
+                  >
+                    {isCalculatingTDEE ? <Loader2 className="w-3 h-3 animate-spin" /> : 'Calcular TDEE & BMR'}
+                  </button>
+                  
+                  {nutriGoal?.tdee && (
+                    <div className="p-3 bg-brand/5 border border-brand/10 rounded-xl flex justify-between items-center animate-in zoom-in-95">
+                      <div>
+                        <p className="text-[10px] text-slate-500 uppercase font-bold">Gasto Estimado (TDEE)</p>
+                        <p className="text-xl font-black text-brand">{Math.round(nutriGoal.tdee)} <span className="text-xs font-normal">kcal</span></p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-[10px] text-slate-500 uppercase font-bold">Basal (BMR)</p>
+                        <p className="text-sm font-bold text-slate-300">{Math.round(nutriGoal.bmr)} <span className="text-[10px] font-normal">kcal</span></p>
+                      </div>
+                    </div>
+                  )}
                 </div>
-              ))}
+
+                {/* Goals */}
+                <div className="space-y-4">
+                  <h4 className="text-sm font-semibold text-slate-400 uppercase tracking-wider">Definição de Metas</h4>
+                  <div className="space-y-4">
+                    <div className="space-y-1">
+                      <label className="text-[10px] text-slate-500 uppercase font-bold flex justify-between">
+                        Calorias Alvo
+                        <span className="text-brand">{nutriGoal?.target_calories || 0} kcal</span>
+                      </label>
+                      <input 
+                        type="range" 
+                        min="1000" max="5000" step="50"
+                        value={nutriGoal?.target_calories || 2000}
+                        onChange={e => setNutriGoal({...nutriGoal, target_calories: Number(e.target.value)})}
+                        className="w-full accent-brand"
+                      />
+                    </div>
+                    <div className="grid grid-cols-3 gap-3">
+                      <div className="space-y-1">
+                        <label className="text-[10px] text-emerald-500 uppercase font-bold">Prot (g)</label>
+                        <input 
+                          type="number" 
+                          value={nutriGoal?.target_protein || ''}
+                          onChange={e => setNutriGoal({...nutriGoal, target_protein: Number(e.target.value)})}
+                          className="w-full bg-slate-900 border border-white/10 rounded-lg px-3 py-2 text-sm outline-none focus:border-emerald-500/50" 
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-[10px] text-blue-500 uppercase font-bold">Carb (g)</label>
+                        <input 
+                          type="number" 
+                          value={nutriGoal?.target_carbs || ''}
+                          onChange={e => setNutriGoal({...nutriGoal, target_carbs: Number(e.target.value)})}
+                          className="w-full bg-slate-900 border border-white/10 rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-500/50" 
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-[10px] text-yellow-500 uppercase font-bold">Gord (g)</label>
+                        <input 
+                          type="number" 
+                          value={nutriGoal?.target_fats || ''}
+                          onChange={e => setNutriGoal({...nutriGoal, target_fats: Number(e.target.value)})}
+                          className="w-full bg-slate-900 border border-white/10 rounded-lg px-3 py-2 text-sm outline-none focus:border-yellow-500/50" 
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
 
+            {/* Existing Dieta Display */}
             <div className="glass-card rounded-2xl overflow-hidden">
-              <div className="p-4 border-b border-white/5 flex justify-between items-center">
-                <h3 className="font-semibold text-slate-200">Alimentos na Dieta</h3>
-                <span className="text-xs text-slate-500">{alimentos.length} itens</span>
+              <div className="p-4 border-b border-white/5 flex justify-between items-center bg-white/[0.02]">
+                <h3 className="font-semibold text-slate-200">Alimentos Prescritos</h3>
+                <div className="flex gap-4">
+                  <span className="text-xs text-slate-500 flex items-center gap-1"><Flame className="w-3 h-3"/> {Math.round(totalKcal)} / {nutriGoal?.target_calories || 0} kcal</span>
+                </div>
               </div>
               {alimentos.length === 0 ? (
                 <div className="p-12 text-center text-slate-500 text-sm">
                   Nenhum alimento ainda. Use a busca ao lado para adicionar.
                 </div>
               ) : (
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="text-xs text-slate-500 uppercase border-b border-white/5 bg-white/[0.02]">
-                      <th className="p-3 text-left">Alimento</th>
-                      <th className="p-3 text-center">Qtd</th>
-                      <th className="p-3 text-center">Kcal</th>
-                      <th className="p-3 text-center">Prot</th>
-                      <th className="p-3 text-center">Carb</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-white/5">
+                <>
+                  {/* Desktop Table View */}
+                  <div className="hidden md:block overflow-x-auto">
+                    <table className="w-full text-sm">
+                      <thead>
+                        <tr className="text-xs text-slate-500 uppercase border-b border-white/5 bg-white/[0.02]">
+                          <th className="p-3 text-left">Alimento</th>
+                          <th className="p-3 text-center w-24">Qtd</th>
+                          <th className="p-3 text-center w-20">Kcal</th>
+                          <th className="p-3 text-center w-16 text-emerald-500">P</th>
+                          <th className="p-3 text-center w-16 text-blue-500">C</th>
+                          <th className="p-3 text-center w-16 text-yellow-500">G</th>
+                          <th className="p-3 text-right w-24">Ações</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-white/5">
+                        {alimentos.map((item: any) => {
+                          const factor = item.quantidade / 100;
+                          return (
+                            <tr key={item.id} className="hover:bg-white/[0.02] transition-colors group">
+                              <td className="p-3 font-medium text-slate-200">{item.alimento.nome}</td>
+                              <td className="p-3 text-center text-slate-400">{item.quantidade}g</td>
+                              <td className="p-3 text-center text-orange-400 font-medium">{Math.round(item.alimento.calorias * factor)}</td>
+                              <td className="p-3 text-center text-emerald-400">{Math.round(item.alimento.proteina * factor)}</td>
+                              <td className="p-3 text-center text-blue-400">{Math.round(item.alimento.carboidrato * factor)}</td>
+                              <td className="p-3 text-center text-yellow-400">{Math.round(item.alimento.gordura * factor)}</td>
+                              <td className="p-3 text-right">
+                                <div className="flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                  <button onClick={() => handleUpdateFoodQuantity(item)} className="p-1 hover:bg-white/10 rounded-lg text-slate-400 hover:text-brand transition-colors"><Edit3 className="w-4 h-4" /></button>
+                                  <button onClick={() => handleRemoveFood(item.id)} className="p-1 hover:bg-white/10 rounded-lg text-slate-400 hover:text-red-400 transition-colors"><Trash2 className="w-4 h-4" /></button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {/* Mobile Card View */}
+                  <div className="md:hidden divide-y divide-white/5">
                     {alimentos.map((item: any) => {
                       const factor = item.quantidade / 100;
                       return (
-                        <tr key={item.id} className="hover:bg-white/[0.02] transition-colors">
-                          <td className="p-3 font-medium text-slate-200">{item.alimento.nome}</td>
-                          <td className="p-3 text-center text-slate-400">{item.quantidade}g</td>
-                          <td className="p-3 text-center text-orange-400 font-medium">{Math.round(item.alimento.calorias * factor)}</td>
-                          <td className="p-3 text-center text-emerald-400">{Math.round(item.alimento.proteina * factor)}g</td>
-                          <td className="p-3 text-center text-blue-400">{Math.round(item.alimento.carboidrato * factor)}g</td>
-                        </tr>
+                        <div key={item.id} className="p-4 space-y-3">
+                          <div className="flex justify-between items-start">
+                            <div>
+                              <h4 className="font-bold text-slate-200">{item.alimento.nome}</h4>
+                              <p className="text-xs text-slate-500">{item.quantidade}g • {Math.round(item.alimento.calorias * factor)} kcal</p>
+                            </div>
+                            <div className="flex gap-2">
+                              <button onClick={() => handleUpdateFoodQuantity(item)} className="p-2 bg-white/5 rounded-lg text-slate-400"><Edit3 className="w-4 h-4" /></button>
+                              <button onClick={() => handleRemoveFood(item.id)} className="p-2 bg-white/5 rounded-lg text-red-400/70"><Trash2 className="w-4 h-4" /></button>
+                            </div>
+                          </div>
+                          <div className="grid grid-cols-3 gap-2">
+                            <div className="bg-emerald-500/5 border border-emerald-500/10 rounded-lg p-2 text-center">
+                              <p className="text-[9px] text-emerald-500 font-bold uppercase">Prot</p>
+                              <p className="text-sm font-bold text-slate-200">{Math.round(item.alimento.proteina * factor)}g</p>
+                            </div>
+                            <div className="bg-blue-500/5 border border-blue-500/10 rounded-lg p-2 text-center">
+                              <p className="text-[9px] text-blue-500 font-bold uppercase">Carb</p>
+                              <p className="text-sm font-bold text-slate-200">{Math.round(item.alimento.carboidrato * factor)}g</p>
+                            </div>
+                            <div className="bg-yellow-500/5 border border-yellow-500/10 rounded-lg p-2 text-center">
+                              <p className="text-[9px] text-yellow-500 font-bold uppercase">Gord</p>
+                              <p className="text-sm font-bold text-slate-200">{Math.round(item.alimento.gordura * factor)}g</p>
+                            </div>
+                          </div>
+                        </div>
                       );
                     })}
-                  </tbody>
-                </table>
+                  </div>
+                </>
               )}
             </div>
           </div>
@@ -580,188 +915,258 @@ export default function AlunoPerfilPage() {
         </div>
       )}
 
-      {/* ===== TAB: AVALIAÇÃO ===== */}
+      {/* ===== TAB: AVALIAÇÃO FÍSICA ===== */}
       {activeTab === 'evolucao' && (
         <div className="space-y-6">
           <div className="flex justify-between items-center">
-            <h2 className="text-lg font-semibold text-slate-200">Histórico de Avaliações Físicas</h2>
-            <button onClick={() => setShowEvoForm(!showEvoForm)} className="flex items-center gap-2 px-4 py-2 bg-brand hover:bg-brand-dark text-white rounded-xl text-sm font-medium transition-colors">
-              <Plus className="w-4 h-4" />Nova Avaliação
+            <h2 className="text-lg font-semibold text-slate-200">Protocolos & Medidas</h2>
+            <button 
+              onClick={() => setShowAvaliacaoForm(!showAvaliacaoForm)} 
+              className="flex items-center gap-2 px-4 py-2 bg-brand hover:bg-brand-dark text-white rounded-xl text-sm font-medium transition-colors shadow-lg shadow-brand/20"
+            >
+              <Plus className="w-4 h-4" />Nova Avaliação Profissional
             </button>
           </div>
 
-          {showEvoForm && (
-            <form onSubmit={handleAddEvolucao} className="glass-card p-5 rounded-2xl space-y-4 border border-brand/20 animate-in slide-in-from-top-2 duration-200">
-              <h3 className="font-semibold text-slate-200">Registrar Nova Avaliação</h3>
-              <div className="grid grid-cols-2 gap-4">
+          {showAvaliacaoForm && (
+            <form onSubmit={handleAddAvaliacao} className="glass-card p-6 rounded-2xl border border-brand/20 animate-in slide-in-from-top-2 duration-200 space-y-8">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/5 pb-4">
                 <div>
-                  <label className="text-xs text-slate-400 mb-1 block">Peso (kg)</label>
-                  <input type="number" step="0.1" value={evoPeso} onChange={e => setEvoPeso(e.target.value)} required placeholder="77.5" className="w-full bg-slate-900 border border-white/10 rounded-xl px-4 py-2.5 outline-none focus:border-brand" />
+                  <h3 className="font-bold text-xl text-white">Nova Avaliação Física</h3>
+                  <p className="text-xs text-slate-500">Preencha as medidas para cálculo automático de composição corporal.</p>
                 </div>
-                <div>
-                  <label className="text-xs text-slate-400 mb-1 block">Gordura Corporal (%)</label>
-                  <input type="number" step="0.1" value={evoBf} onChange={e => setEvoBf(e.target.value)} placeholder="15.2" className="w-full bg-slate-900 border border-white/10 rounded-xl px-4 py-2.5 outline-none focus:border-brand" />
+                <div className="flex items-center gap-3">
+                  <label className="text-xs font-bold text-slate-400 uppercase">Protocolo:</label>
+                  <select 
+                    value={protocolo}
+                    onChange={e => setProtocolo(e.target.value)}
+                    className="bg-slate-900 border border-white/10 rounded-lg px-3 py-2 text-xs font-bold text-brand outline-none focus:border-brand"
+                  >
+                    <option value="Pollock 7">Pollock (7 Dobras)</option>
+                    <option value="Guedes">Guedes (3 Dobras)</option>
+                  </select>
                 </div>
               </div>
-              <div className="space-y-2">
-                <label className="text-xs text-slate-400 mb-1 block">Fotos da Avaliação (Opcional)</label>
-                <div className="flex flex-wrap gap-3">
-                  {evoPhotos.map((p, idx) => {
-                    const url = URL.createObjectURL(p);
-                    return (
-                      <div key={idx} className="relative w-20 h-20 rounded-xl overflow-hidden border border-white/10 group">
-                        <a href={url} data-fancybox="preview-new" className="block w-full h-full">
-                          <img src={url} className="w-full h-full object-cover" />
-                        </a>
-                        <button 
-                          type="button" 
-                          onClick={() => setEvoPhotos(prev => prev.filter((_, i) => i !== idx))}
-                          className="absolute top-0.5 right-0.5 p-1 bg-red-500 text-white rounded-full shadow-lg opacity-0 group-hover:opacity-100 transition-opacity"
-                        >
-                          <X className="w-2 h-2" />
-                        </button>
+
+              <div className="grid grid-cols-1 gap-8">
+                {/* Resumo Rápido - O que o Personal mais usa */}
+                <div className="p-6 bg-brand/5 border border-brand/20 rounded-2xl">
+                  <h4 className="text-xs font-black text-brand uppercase tracking-widest mb-4 flex items-center gap-2">
+                    <Target className="w-4 h-4" /> Resumo Essencial
+                  </h4>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div className="space-y-1">
+                      <label className="text-xs text-slate-300 font-bold uppercase">Peso (kg) *</label>
+                      <input 
+                        type="number" step="0.1" required
+                        value={medidas.peso} 
+                        onChange={e => setMedidas({...medidas, peso: e.target.value})}
+                        placeholder="Ex: 85.5"
+                        className="w-full bg-slate-900 border border-white/10 rounded-xl px-4 py-3 text-lg font-bold text-white outline-none focus:border-brand" 
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-xs text-slate-300 font-bold uppercase">Altura (cm)</label>
+                      <input 
+                        type="number" step="1" 
+                        value={medidas.altura} 
+                        onChange={e => setMedidas({...medidas, altura: e.target.value})}
+                        placeholder="Ex: 175"
+                        className="w-full bg-slate-900 border border-white/10 rounded-xl px-4 py-3 text-lg font-bold text-white outline-none focus:border-brand" 
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-xs text-slate-300 font-bold uppercase flex justify-between">
+                        Gordura (BF%)
+                        <span className="text-[10px] text-slate-500 font-normal normal-case">Manual ou via dobras abaixo</span>
+                      </label>
+                      <input 
+                        type="number" step="0.1" 
+                        value={manualBf} 
+                        onChange={e => setManualBf(e.target.value)}
+                        placeholder="Ex: 15.4"
+                        className="w-full bg-slate-900 border border-white/10 rounded-xl px-4 py-3 text-lg font-bold text-accent outline-none focus:border-accent" 
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                  {/* Detalhes Antropométricos (Opcional) */}
+                  <div className="space-y-4">
+                    <button 
+                      type="button"
+                      onClick={() => setShowMeasuresForm(!showMeasuresForm)}
+                      className="w-full flex items-center justify-between text-xs font-black text-slate-500 uppercase tracking-widest border-l-2 border-slate-700 pl-2 hover:text-slate-300 transition-colors"
+                    >
+                      Medidas de Perímetro (Opcional)
+                      <span className="text-brand text-[10px] font-bold">{showMeasuresForm ? '— Minimizar' : '+ Expandir'}</span>
+                    </button>
+                    {showMeasuresForm && (
+                      <div className="grid grid-cols-2 gap-3 animate-in slide-in-from-top-2 duration-200">
+                        {['pescoco', 'ombro', 'torax', 'cintura', 'abdome', 'quadril', 'braco_dir', 'braco_esq', 'coxa_dir', 'coxa_esq', 'panturrilha_dir', 'panturrilha_esq'].map(field => (
+                          <div key={field} className="space-y-1">
+                            <label className="text-[10px] text-slate-500 uppercase font-bold">{field.replace('_', ' ')}</label>
+                            <input 
+                              type="number" step="0.1" 
+                              value={medidas[field]} 
+                              onChange={e => setMedidas({...medidas, [field]: e.target.value})}
+                              className="w-full bg-slate-900 border border-white/10 rounded-lg px-3 py-2 text-sm outline-none focus:border-brand" 
+                            />
+                          </div>
+                        ))}
                       </div>
-                    );
-                  })}
-                  <label className="w-20 h-20 flex flex-col items-center justify-center gap-1 border-2 border-dashed border-white/10 rounded-xl hover:border-brand/50 hover:bg-brand/5 transition-all cursor-pointer">
-                    <Plus className="w-4 h-4 text-slate-500" />
-                    <span className="text-[8px] text-slate-500 font-bold uppercase text-center px-1">Foto</span>
-                    <input 
-                      type="file" 
-                      className="hidden" 
-                      accept="image/*" 
-                      multiple 
-                      onChange={e => {
-                        const files = Array.from(e.target.files || []);
-                        setEvoPhotos(prev => [...prev, ...files]);
-                      }} 
-                    />
-                  </label>
+                    )}
+                  </div>
+
+                  {/* Dobras Cutâneas (Opcional) */}
+                  <div className="space-y-4">
+                    <button 
+                      type="button"
+                      onClick={() => setShowFoldsForm(!showFoldsForm)}
+                      className="w-full flex items-center justify-between text-xs font-black text-slate-500 uppercase tracking-widest border-l-2 border-slate-700 pl-2 hover:text-slate-300 transition-colors"
+                    >
+                      <div className="flex items-center gap-2">
+                        Dobras Cutâneas (mm)
+                        <span className="text-[10px] text-brand font-bold uppercase">({protocolo})</span>
+                      </div>
+                      <span className="text-brand text-[10px] font-bold">{showFoldsForm ? '— Minimizar' : '+ Expandir'}</span>
+                    </button>
+                    {showFoldsForm && (
+                      <div className="grid grid-cols-1 gap-2 animate-in slide-in-from-top-2 duration-200">
+                        {['dobra_tricipital', 'dobra_subescapular', 'dobra_suprailiaca', 'dobra_abdominal', 'dobra_peitoral', 'dobra_axilar_media', 'dobra_coxa'].map(field => (
+                          <div key={field} className="flex items-center justify-between gap-4 p-2 hover:bg-white/[0.02] rounded-lg transition-colors">
+                            <label className="text-[10px] text-slate-400 uppercase font-bold">{field.replace('dobra_', '').replace('_', ' ')}</label>
+                            <input 
+                              type="number" step="0.1" 
+                              value={dobras[field]} 
+                              onChange={e => setDobras({...dobras, [field]: e.target.value})}
+                              className="w-20 bg-slate-900 border border-white/10 rounded-lg px-2 py-1 text-sm outline-none focus:border-brand text-right" 
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 </div>
-              </div>
 
-              <div className="space-y-2">
-                <label className="text-xs text-slate-400 mb-1 block">Observações da Avaliação</label>
-                <textarea 
-                  value={evoObs} 
-                  onChange={e => setEvoObs(e.target.value)} 
-                  placeholder="Ex: Aluno relatou cansaço, foco em membros inferiores..." 
-                  className="w-full bg-slate-900 border border-white/10 rounded-xl px-4 py-2.5 outline-none focus:border-brand text-sm min-h-[80px] resize-none"
-                />
-              </div>
+                {/* Fotos e Observações */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8 pt-4 border-t border-white/5">
+                  <div className="space-y-4">
+                    <h4 className="text-xs font-black text-slate-500 uppercase tracking-widest flex items-center gap-2">
+                      <Camera className="w-4 h-4" /> Fotos da Evolução
+                    </h4>
+                    <div className="flex flex-wrap gap-4">
+                      {avaliacaoPhotos.map((f, i) => {
+                        const url = URL.createObjectURL(f);
+                        return (
+                          <div key={i} className="relative w-24 h-24 rounded-2xl overflow-hidden border border-white/10 group shadow-lg">
+                            <a href={url} data-fancybox="new-assessment-gallery" className="w-full h-full block">
+                              <img src={url} className="w-full h-full object-cover" />
+                              <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                <Search className="w-6 h-6 text-white" />
+                              </div>
+                            </a>
+                            <button 
+                              type="button"
+                              onClick={() => {
+                                setAvaliacaoPhotos(avaliacaoPhotos.filter((_, idx) => idx !== i));
+                                URL.revokeObjectURL(url);
+                              }}
+                              className="absolute top-1.5 right-1.5 p-1.5 bg-red-500 text-white rounded-lg opacity-0 group-hover:opacity-100 transition-all hover:scale-110 shadow-xl"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        );
+                      })}
+                      {avaliacaoPhotos.length < 6 && (
+                        <label className="w-24 h-24 rounded-2xl border-2 border-dashed border-white/10 flex flex-col items-center justify-center cursor-pointer hover:border-brand/50 hover:bg-brand/5 transition-all group">
+                          <Plus className="w-6 h-6 text-slate-500 group-hover:text-brand group-hover:scale-110 transition-all" />
+                          <span className="text-[9px] text-slate-500 font-bold uppercase mt-1">Add Foto</span>
+                          <input 
+                            type="file" multiple accept="image/*" className="hidden" 
+                            onChange={e => {
+                              if (e.target.files) setAvaliacaoPhotos([...avaliacaoPhotos, ...Array.from(e.target.files)]);
+                            }}
+                          />
+                        </label>
+                      )}
+                    </div>
+                  </div>
 
-              <div className="flex gap-3">
-                <button type="button" onClick={() => setShowEvoForm(false)} className="flex-1 py-2.5 border border-white/10 rounded-xl text-sm hover:bg-white/5 transition-colors">Cancelar</button>
-                <button type="submit" disabled={savingEvo} className="flex-1 py-2.5 bg-brand text-white rounded-xl text-sm font-bold flex items-center justify-center gap-2">
-                  {savingEvo ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Salvar'}
-                </button>
+                  <div className="space-y-4">
+                    <h4 className="text-xs font-black text-slate-500 uppercase tracking-widest flex items-center gap-2">
+                      <FileText className="w-4 h-4" /> Observações Técnicas
+                    </h4>
+                    <textarea 
+                      value={avaliacaoObs}
+                      onChange={e => setAvaliacaoObs(e.target.value)}
+                      placeholder="Relate como foi o treino, pontos de melhoria, etc..."
+                      className="w-full h-24 bg-slate-900 border border-white/10 rounded-xl p-4 text-sm text-slate-300 outline-none focus:border-brand resize-none"
+                    />
+                  </div>
+                </div>
+
+                {/* Submit */}
+                <div className="pt-6 flex flex-col md:flex-row gap-4 items-center justify-between border-t border-white/5">
+                  <p className="text-[10px] text-slate-500 max-w-xs text-center md:text-left">
+                    Se você não preencher as dobras, o sistema usará o **BF% Manual**. Se preencher as 7 dobras, o BF% será calculado automaticamente via Pollock.
+                  </p>
+                  <div className="flex gap-4 w-full md:w-auto">
+                    <button type="button" onClick={() => setShowAvaliacaoForm(false)} className="px-8 py-3 text-slate-400 font-bold text-sm hover:text-white transition-colors">Cancelar</button>
+                    <button type="submit" disabled={savingEvo || isUploadingAvaliacao} className="flex-1 md:flex-none px-12 py-3 bg-brand text-white rounded-xl font-bold text-sm shadow-lg shadow-brand/20 flex items-center justify-center gap-2 hover:bg-brand-dark transition-all">
+                      {savingEvo || isUploadingAvaliacao ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Salvar Avaliação Completa'}
+                    </button>
+                  </div>
+                </div>
               </div>
             </form>
           )}
 
-          {evolucoes.length === 0 ? (
-            <div className="glass-card p-12 rounded-2xl text-center text-slate-500">Nenhum registro de evolução ainda.</div>
-          ) : (
-            <div className="space-y-4">
-              {/* Chart */}
-              <div className="glass-card p-6 rounded-2xl">
-                <h3 className="font-semibold text-slate-200 mb-6">Evolução de Peso</h3>
-                <div className="h-48 flex items-end gap-3 border-b border-white/5 pb-2">
-                  {evolucoes.map((e: any, i: number) => {
-                    const min = Math.min(...evolucoes.map((x: any) => x.peso)) - 2;
-                    const max = Math.max(...evolucoes.map((x: any) => x.peso)) + 2;
-                    const h = ((e.peso - min) / (max - min)) * 100;
-                    return (
-                      <div key={i} className="flex-1 flex flex-col items-center justify-end h-full group relative">
-                        <div className="absolute -top-8 opacity-0 group-hover:opacity-100 transition-opacity bg-slate-800 border border-slate-700 text-white text-xs px-2 py-1 rounded pointer-events-none whitespace-nowrap">
-                          {e.peso}kg
-                        </div>
-                        <div className="w-full rounded-t-lg bg-gradient-to-t from-brand/30 to-brand transition-all duration-500" style={{ height: `${h}%` }} />
-                        <span className="mt-2 text-[10px] text-slate-500">
-                          {new Date(e.data).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
+          {/* List of Assessments */}
+          <div className="grid grid-cols-1 gap-4">
+            {!aluno.avaliacoes_fisicas || aluno.avaliacoes_fisicas.length === 0 ? (
+              <div className="glass-card p-12 rounded-2xl text-center text-slate-500">Nenhuma avaliação profissional registrada.</div>
+            ) : (
+              aluno.avaliacoes_fisicas.map((av: any) => (
+                <div 
+                  key={av.id} 
+                  onClick={() => setSelectedEvo(av)}
+                  className="glass-card p-6 rounded-2xl border border-white/5 hover:border-brand/30 hover:bg-white/[0.02] cursor-pointer transition-all flex flex-col md:flex-row gap-6 group"
+                >
+                  <div className="md:w-48 shrink-0 flex flex-col justify-center border-b md:border-b-0 md:border-r border-white/5 pb-4 md:pb-0">
+                    <p className="text-xs text-slate-500 font-bold uppercase mb-1">Data da Avaliação</p>
+                    <p className="text-xl font-black text-white">{new Date(av.data).toLocaleDateString('pt-BR')}</p>
+                    <span className="mt-2 text-[10px] text-brand font-bold bg-brand/10 px-2 py-1 rounded-full w-fit uppercase">{av.protocolo || 'Manual'}</span>
+                  </div>
 
-              {/* Table - Scrollable on mobile */}
-              <div className="glass-card rounded-2xl overflow-x-auto">
-                <table className="w-full text-sm min-w-[500px] md:min-w-0">
-                  <thead>
-                    <tr className="text-xs text-slate-500 uppercase border-b border-white/5 bg-white/[0.02]">
-                      <th className="p-3 text-left">Data</th>
-                      <th className="p-3 text-center">Peso</th>
-                      <th className="p-3 text-center">BF %</th>
-                      <th className="p-3 text-left">
-                        <span className="hidden md:inline">Observações</span>
-                        <span className="md:hidden">Obs.</span>
-                      </th>
-                      <th className="p-3 text-center">Variação</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-white/5">
-                    {[...evolucoes].reverse().map((e: any, i: number, arr: any[]) => {
-                      const prev = arr[i + 1];
-                      const diff = prev ? (e.peso - prev.peso) : null;
-                      return (
-                        <tr 
-                          key={e.id} 
-                          className="hover:bg-white/[0.05] cursor-pointer transition-colors group"
-                          onClick={() => setSelectedEvo(e)}
-                        >
-                          <td className="p-3 text-slate-300">
-                            <div className="flex items-center gap-3">
-                              {e.fotos && Array.isArray(e.fotos) && e.fotos.length > 0 ? (
-                                <div className="flex items-center gap-1" onClick={(ev) => ev.stopPropagation()}>
-                                  {e.fotos.map((foto: string, fIdx: number) => (
-                                    <a 
-                                      key={fIdx} 
-                                      href={foto} 
-                                      data-fancybox={`gallery-${e.id}`}
-                                      className={fIdx === 0 ? "flex items-center gap-2 px-2 py-1 bg-brand/10 border border-brand/20 rounded-lg text-brand text-xs font-medium hover:bg-brand/20 transition-colors" : "hidden"}
-                                    >
-                                      <Camera className="w-3.5 h-3.5" />
-                                      {e.fotos.length} {e.fotos.length === 1 ? 'Foto' : 'Fotos'}
-                                    </a>
-                                  ))}
-                                </div>
-                              ) : (
-                                <div className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center shrink-0">
-                                  <Image className="w-3 h-3 text-slate-700" />
-                                </div>
-                              )}
-                              <span>{new Date(e.data).toLocaleDateString('pt-BR')}</span>
-                            </div>
-                          </td>
-                          <td className="p-3 text-center font-bold text-slate-100">{e.peso} kg</td>
-                          <td className="p-3 text-center text-accent">{e.medidas?.bf ? `${e.medidas.bf}%` : '—'}</td>
-                          <td className="p-3 text-left">
-                            {e.observacoes ? (
-                              <div className="flex items-center gap-2 text-slate-400 text-xs italic line-clamp-1 max-w-[200px]">
-                                <FileText className="w-3 h-3 shrink-0" />
-                                {e.observacoes}
-                              </div>
-                            ) : (
-                              <span className="text-slate-700 text-[10px]">Sem notas</span>
-                            )}
-                          </td>
-                          <td className="p-3 text-center">
-                            {diff !== null ? (
-                              <span className={`font-medium ${diff < 0 ? 'text-emerald-400' : 'text-red-400'}`}>
-                                {diff > 0 ? '+' : ''}{diff.toFixed(1)} kg
-                              </span>
-                            ) : <span className="text-slate-600">—</span>}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
+                  <div className="flex-1 grid grid-cols-2 md:grid-cols-4 gap-6">
+                    <div className="space-y-1">
+                      <p className="text-[10px] text-slate-500 font-bold uppercase">Gordura Corporal</p>
+                      <p className="text-2xl font-black text-accent">{av.percentual_gordura}%</p>
+                    </div>
+                    <div className="space-y-1">
+                      <p className="text-[10px] text-slate-500 font-bold uppercase">Massa Magra</p>
+                      <p className="text-2xl font-black text-emerald-500">{av.massa_magra} <span className="text-xs font-normal">kg</span></p>
+                    </div>
+                    <div className="space-y-1">
+                      <p className="text-[10px] text-slate-500 font-bold uppercase">Massa Gorda</p>
+                      <p className="text-2xl font-black text-red-500">{av.massa_gorda} <span className="text-xs font-normal">kg</span></p>
+                    </div>
+                    <div className="space-y-1">
+                      <p className="text-[10px] text-slate-500 font-bold uppercase">Peso Total</p>
+                      <p className="text-2xl font-black text-white">{av.peso} <span className="text-xs font-normal">kg</span></p>
+                    </div>
+                  </div>
+
+                  <button className="self-center p-2 bg-white/5 group-hover:bg-brand group-hover:text-white rounded-lg text-slate-500 transition-all">
+                    <ArrowRight className="w-5 h-5" />
+                  </button>
+                </div>
+              ))
+            )}
+          </div>
         </div>
       )}
 
@@ -937,15 +1342,74 @@ export default function AlunoPerfilPage() {
             {/* Content Modal */}
             <div className="p-6 overflow-y-auto space-y-8">
               {/* Stats Grid */}
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <div className="p-4 bg-white/[0.03] border border-white/5 rounded-2xl text-center">
                   <p className="text-xs text-slate-500 uppercase font-bold mb-1">Peso</p>
-                  <p className="text-3xl font-black text-white">{selectedEvo.peso} <span className="text-sm font-normal text-slate-500">kg</span></p>
+                  <p className="text-xl font-black text-white">{selectedEvo.peso} <span className="text-xs font-normal text-slate-500">kg</span></p>
                 </div>
                 <div className="p-4 bg-white/[0.03] border border-white/5 rounded-2xl text-center">
                   <p className="text-xs text-slate-500 uppercase font-bold mb-1">Gordura (BF)</p>
-                  <p className="text-3xl font-black text-accent">{selectedEvo.medidas?.bf || '—'}<span className="text-sm font-normal text-slate-500">%</span></p>
+                  <p className="text-xl font-black text-accent">{selectedEvo.percentual_gordura || '—'}<span className="text-xs font-normal text-slate-500">%</span></p>
                 </div>
+                <div className="p-4 bg-white/[0.03] border border-white/5 rounded-2xl text-center">
+                  <p className="text-xs text-slate-500 uppercase font-bold mb-1">M. Magra</p>
+                  <p className="text-xl font-black text-emerald-500">{selectedEvo.massa_magra || '—'}<span className="text-xs font-normal text-slate-500">kg</span></p>
+                </div>
+                <div className="p-4 bg-white/[0.03] border border-white/5 rounded-2xl text-center">
+                  <p className="text-xs text-slate-500 uppercase font-bold mb-1">M. Gorda</p>
+                  <p className="text-xl font-black text-red-500">{selectedEvo.massa_gorda || '—'}<span className="text-xs font-normal text-slate-500">kg</span></p>
+                </div>
+              </div>
+
+              {/* Perímetros e Dobras Detalhados (Collapsible) */}
+              <div className="space-y-3">
+                <button 
+                  onClick={() => setShowModalMeasures(!showModalMeasures)}
+                  className="w-full flex items-center justify-between p-4 bg-white/[0.02] border border-white/5 rounded-2xl hover:bg-white/[0.05] transition-all group"
+                >
+                  <div className="flex items-center gap-2">
+                    <Activity className="w-4 h-4 text-brand" />
+                    <span className="text-sm font-bold text-slate-300 uppercase tracking-wider">Ver Medidas Detalhadas</span>
+                  </div>
+                  <span className="text-brand text-xs font-bold group-hover:underline">
+                    {showModalMeasures ? 'Ocultar' : 'Expandir'}
+                  </span>
+                </button>
+
+                {showModalMeasures && (
+                  <div className="p-6 bg-white/[0.01] border border-white/5 rounded-2xl animate-in slide-in-from-top-2 duration-200">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                      {/* Perímetros */}
+                      <div className="space-y-3">
+                        <h4 className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-2">Antropometria (cm)</h4>
+                        <div className="grid grid-cols-2 gap-x-4 gap-y-2">
+                          {['pescoco', 'ombro', 'torax', 'cintura', 'abdome', 'quadril', 'braco_dir', 'braco_esq', 'coxa_dir', 'coxa_esq', 'panturrilha_dir', 'panturrilha_esq'].map(f => (
+                            selectedEvo[f] && (
+                              <div key={f} className="flex justify-between border-b border-white/5 pb-1">
+                                <span className="text-[10px] text-slate-500 uppercase">{f.replace('_', ' ')}</span>
+                                <span className="text-xs font-bold text-slate-300">{selectedEvo[f]} cm</span>
+                              </div>
+                            )
+                          ))}
+                        </div>
+                      </div>
+                      {/* Dobras */}
+                      <div className="space-y-3">
+                        <h4 className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-2">Dobras Cutâneas (mm)</h4>
+                        <div className="grid grid-cols-1 gap-y-2">
+                          {['dobra_tricipital', 'dobra_subescapular', 'dobra_suprailiaca', 'dobra_abdominal', 'dobra_peitoral', 'dobra_axilar_media', 'dobra_coxa'].map(f => (
+                            selectedEvo[f] && (
+                              <div key={f} className="flex justify-between border-b border-white/5 pb-1">
+                                <span className="text-[10px] text-slate-500 uppercase">{f.replace('dobra_', '').replace('_', ' ')}</span>
+                                <span className="text-xs font-bold text-slate-300">{selectedEvo[f]} mm</span>
+                              </div>
+                            )
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Photos Section */}

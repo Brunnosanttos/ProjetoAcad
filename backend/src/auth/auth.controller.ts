@@ -43,6 +43,16 @@ export class AuthController {
     return this.authService.sendInviteCode(token, email);
   }
 
+  @Post('verify-email')
+  verifyEmail(@Body() data: any) {
+    return this.authService.verifyEmailCode(data);
+  }
+
+  @Post('resend-code')
+  resendCode(@Body('email') email: string) {
+    return this.authService.resendVerificationCode(email);
+  }
+
   @UseGuards(JwtAuthGuard)
   @Get('profile')
   getProfile(@Request() req: any) {
