@@ -1,13 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, ActivityIndicator, Platform } from 'react-native';
+import { View, Text, StyleSheet, FlatList, TouchableOpacity, ActivityIndicator, Platform, ScrollView } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Dumbbell, ChevronDown, ChevronUp, Play, CheckCircle2 } from 'lucide-react-native';
+import { API_URL } from '../config/api';
 
 export default function TreinosScreen() {
   const [treinos, setTreinos] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
   const [concluidos, setConcluidos] = useState<string[]>([]);
-
-  const API_URL = Platform.OS === 'web' ? 'http://localhost:3001' : 'http://10.0.2.2:3001';
 
   useEffect(() => {
     fetchTreinos();
@@ -21,7 +22,14 @@ export default function TreinosScreen() {
       });
       if (res.ok) {
         const data = await res.json();
-        setTreinos(data);
+        // Fetch detailed training with exercises
+        const detailed = await Promise.all(
+          data.map((t: any) =>
+            fetch(`${API_URL}/treinos/${t.id}`, { headers: { 'Authorization': `Bearer ${token}` } })
+              .then(r => r.ok ? r.json() : t)
+          )
+        );
+        setTreinos(detailed);
       }
     } catch (err) {
       console.error(err);
@@ -38,32 +46,9 @@ export default function TreinosScreen() {
     }
   };
 
-  const renderItem = ({ item }: any) => {
-    const isFeito = concluidos.includes(item.id);
-
-    return (
-      <View style={styles.card}>
-        <View style={styles.cardHeader}>
-          <View>
-            <Text style={styles.cardTitle}>{item.nome}</Text>
-            <Text style={styles.cardSubtitle}>
-              {item.descricao || 'Sem descrição'} • {item.exercicios?.length || 0} exercícios
-            </Text>
-          </View>
-        </View>
-        <TouchableOpacity 
-          style={[styles.actionButton, isFeito ? styles.buttonFeito : styles.buttonPendente]}
-          onPress={() => toggleConclusao(item.id)}
-        >
-          <Text style={styles.buttonText}>{isFeito ? '✔ Concluído' : '▶ Iniciar Treino'}</Text>
-        </TouchableOpacity>
-      </View>
-    );
-  };
-
   if (loading) {
     return (
-      <View style={[styles.container, { justifyContent: 'center' }]}>
+      <View style={styles.loadingContainer}>
         <ActivityIndicator size="large" color="#3b82f6" />
       </View>
     );
@@ -71,35 +56,135 @@ export default function TreinosScreen() {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.headerTitle}>Meus Treinos</Text>
-      <Text style={styles.headerSubtitle}>Bora pra cima! 🔥</Text>
-      
+      <View style={styles.header}>
+        <Text style={styles.title}>Meus Treinos</Text>
+        <Text style={styles.subtitle}>Bora pra cima! 🔥</Text>
+      </View>
+
       {treinos.length === 0 ? (
-        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-          <Text style={{ color: '#64748b', fontSize: 16 }}>Nenhum treino atribuído ainda.</Text>
+        <View style={styles.emptyContainer}>
+          <Dumbbell size={64} color="#1e293b" />
+          <Text style={styles.emptyText}>Nenhum treino atribuído ainda.</Text>
         </View>
       ) : (
-        <FlatList 
-          data={treinos}
-          keyExtractor={item => item.id}
-          renderItem={renderItem}
-          contentContainerStyle={{ paddingVertical: 16 }}
-        />
+        <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+          {treinos.map((treino) => {
+            const isExpanded = expandedId === treino.id;
+            const isDone = concluidos.includes(treino.id);
+            const exercicios = treino.exercicios || [];
+
+            return (
+              <View key={treino.id} style={[styles.card, isDone && styles.cardDone]}>
+                <TouchableOpacity 
+                  activeOpacity={0.7}
+                  style={styles.cardHeader}
+                  onPress={() => setExpandedId(isExpanded ? null : treino.id)}
+                >
+                  <View style={styles.headerInfo}>
+                    <View style={[styles.iconBox, isDone && styles.iconBoxDone]}>
+                      <Dumbbell size={20} color={isDone ? '#fff' : '#3b82f6'} />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.cardTitle}>{treino.nome}</Text>
+                      <Text style={styles.cardSubtitle}>
+                        {exercicios.length} exercícios • {treino.descricao || 'Foco total'}
+                      </Text>
+                    </View>
+                    {isExpanded ? <ChevronUp size={20} color="#64748b" /> : <ChevronDown size={20} color="#64748b" />}
+                  </View>
+                </TouchableOpacity>
+
+                {isExpanded && (
+                  <View style={styles.expandedContent}>
+                    <View style={styles.divider} />
+                    {exercicios.map((ex: any, idx: number) => (
+                      <View key={ex.id} style={styles.exerciseItem}>
+                        <View style={styles.exerciseIndex}>
+                          <Text style={styles.exerciseIndexText}>{idx + 1}</Text>
+                        </View>
+                        <View style={{ flex: 1 }}>
+                          <Text style={styles.exerciseName}>{ex.exercicio?.nome}</Text>
+                          <Text style={styles.exerciseMetrics}>
+                            {ex.series} séries × {ex.repeticoes} reps {ex.carga ? `• ${ex.carga}` : ''}
+                          </Text>
+                        </View>
+                      </View>
+                    ))}
+                    
+                    <TouchableOpacity 
+                      style={[styles.actionButton, isDone ? styles.buttonDone : styles.buttonStart]}
+                      onPress={() => toggleConclusao(treino.id)}
+                    >
+                      {isDone ? <CheckCircle2 size={18} color="#10b981" /> : <Play size={18} color="#fff" />}
+                      <Text style={[styles.buttonText, isDone && styles.buttonTextDone]}>
+                        {isDone ? 'Concluído' : 'Iniciar Treino'}
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                )}
+              </View>
+            );
+          })}
+        </ScrollView>
       )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#020617', padding: 16 },
-  headerTitle: { fontSize: 28, fontWeight: 'bold', color: '#fff', marginTop: 12 },
-  headerSubtitle: { fontSize: 16, color: '#94a3b8', marginBottom: 16 },
-  card: { backgroundColor: '#0f172a', borderRadius: 16, padding: 16, marginBottom: 16, borderWidth: 1, borderColor: '#1e293b' },
-  cardTitle: { fontSize: 20, fontWeight: 'bold', color: '#f8fafc' },
-  cardSubtitle: { fontSize: 14, color: '#64748b', marginTop: 4 },
-  cardHeader: { marginBottom: 16 },
-  actionButton: { padding: 14, borderRadius: 12, alignItems: 'center' },
-  buttonPendente: { backgroundColor: '#3b82f6' },
-  buttonFeito: { backgroundColor: '#10b981' },
-  buttonText: { color: '#fff', fontWeight: 'bold', fontSize: 16 }
+  container: { flex: 1, backgroundColor: '#020617' },
+  loadingContainer: { flex: 1, backgroundColor: '#020617', justifyContent: 'center' },
+  header: { padding: 24, paddingTop: Platform.OS === 'ios' ? 60 : 40 },
+  title: { fontSize: 32, fontWeight: '900', color: '#fff' },
+  subtitle: { fontSize: 16, color: '#94a3b8', marginTop: 4 },
+  scrollContent: { paddingHorizontal: 20, paddingBottom: 40 },
+  emptyContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: 16 },
+  emptyText: { color: '#64748b', fontSize: 16 },
+  
+  card: { 
+    backgroundColor: '#0f172a', 
+    borderRadius: 32, 
+    marginBottom: 16, 
+    borderWidth: 1, 
+    borderColor: '#1e293b',
+    overflow: 'hidden',
+    elevation: 4,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8
+  },
+  cardDone: { borderColor: '#10b98150', backgroundColor: '#064e3b15' },
+  cardHeader: { padding: 24 },
+  headerInfo: { flexDirection: 'row', alignItems: 'center', gap: 18 },
+  iconBox: { width: 56, height: 56, backgroundColor: '#3b82f615', borderRadius: 20, justifyContent: 'center', alignItems: 'center' },
+  iconBoxDone: { backgroundColor: '#10b981' },
+  cardTitle: { color: '#fff', fontSize: 20, fontWeight: 'bold' },
+  cardSubtitle: { color: '#64748b', fontSize: 13, marginTop: 4 },
+  
+  expandedContent: { paddingHorizontal: 24, paddingBottom: 24 },
+  divider: { height: 1, backgroundColor: '#1e293b', marginBottom: 24 },
+  exerciseItem: { flexDirection: 'row', alignItems: 'center', gap: 16, marginBottom: 20, backgroundColor: '#ffffff05', padding: 12, borderRadius: 16, borderWidth: 1, borderColor: '#ffffff05' },
+  exerciseIndex: { width: 32, height: 32, backgroundColor: '#3b82f620', borderRadius: 10, justifyContent: 'center', alignItems: 'center' },
+  exerciseIndexText: { color: '#3b82f6', fontSize: 13, fontWeight: 'black' },
+  exerciseName: { color: '#fff', fontSize: 16, fontWeight: 'bold' },
+  exerciseMetrics: { color: '#94a3b8', fontSize: 12, marginTop: 4 },
+  
+  actionButton: { 
+    flexDirection: 'row', 
+    alignItems: 'center', 
+    justifyContent: 'center', 
+    gap: 10, 
+    padding: 18, 
+    borderRadius: 20, 
+    marginTop: 12,
+    shadowColor: '#3b82f6',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 6
+  },
+  buttonStart: { backgroundColor: '#3b82f6' },
+  buttonDone: { backgroundColor: '#10b98120', borderWidth: 1, borderColor: '#10b98140' },
+  buttonText: { color: '#fff', fontWeight: 'bold', fontSize: 16 },
+  buttonTextDone: { color: '#10b981' }
 });

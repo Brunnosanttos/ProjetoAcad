@@ -150,4 +150,17 @@ export class DietasService {
       include: { alimento: true }
     });
   }
+
+  async updateAlimentoNaDieta(id: string, quantidade: number) {
+    return this.prisma.dietaAlimento.update({
+      where: { id },
+      data: { quantidade },
+    });
+  }
+
+  async removerAlimentoDaDieta(id: string) {
+    return this.prisma.dietaAlimento.delete({
+      where: { id },
+    });
+  }
 }

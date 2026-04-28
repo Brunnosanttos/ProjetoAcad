@@ -5,9 +5,14 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import LoginScreen from './src/screens/LoginScreen';
+import HomeScreen from './src/screens/HomeScreen';
 import TreinosScreen from './src/screens/TreinosScreen';
 import DietaScreen from './src/screens/DietaScreen';
 import EvolucaoScreen from './src/screens/EvolucaoScreen';
+import PersonalDashboardScreen from './src/screens/PersonalDashboardScreen';
+import AlunoDetailScreen from './src/screens/AlunoDetailScreen';
+import AddAlunoScreen from './src/screens/AddAlunoScreen';
+import { Home, Dumbbell, Apple, TrendingUp } from 'lucide-react-native';
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -15,14 +20,20 @@ const Tab = createBottomTabNavigator();
 function MainTabs() {
   return (
     <Tab.Navigator
-      screenOptions={{
-        headerStyle: { backgroundColor: '#020617' },
-        headerTintColor: '#fff',
-        tabBarStyle: { backgroundColor: '#0f172a', borderTopColor: '#1e293b' },
+      screenOptions={({ route }) => ({
+        headerShown: false,
+        tabBarStyle: { backgroundColor: '#0f172a', borderTopColor: '#1e293b', height: 65, paddingBottom: 10 },
         tabBarActiveTintColor: '#3b82f6',
         tabBarInactiveTintColor: '#64748b',
-      }}
+        tabBarIcon: ({ color, size }) => {
+          if (route.name === 'Home') return <Home size={size} color={color} />;
+          if (route.name === 'Treinos') return <Dumbbell size={size} color={color} />;
+          if (route.name === 'Dieta') return <Apple size={size} color={color} />;
+          if (route.name === 'Evolução') return <TrendingUp size={size} color={color} />;
+        },
+      })}
     >
+      <Tab.Screen name="Home" component={HomeScreen} />
       <Tab.Screen name="Treinos" component={TreinosScreen} />
       <Tab.Screen name="Dieta" component={DietaScreen} />
       <Tab.Screen name="Evolução" component={EvolucaoScreen} />
@@ -37,6 +48,9 @@ export default function App() {
         <Stack.Navigator screenOptions={{ headerShown: false }}>
           <Stack.Screen name="Login" component={LoginScreen} />
           <Stack.Screen name="MainTabs" component={MainTabs} />
+          <Stack.Screen name="PersonalDashboard" component={PersonalDashboardScreen} />
+          <Stack.Screen name="AlunoDetail" component={AlunoDetailScreen} />
+          <Stack.Screen name="AddAluno" component={AddAlunoScreen} />
         </Stack.Navigator>
       </NavigationContainer>
     </SafeAreaProvider>

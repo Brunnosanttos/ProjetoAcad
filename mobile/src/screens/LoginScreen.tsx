@@ -2,12 +2,12 @@ import React, { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert, ActivityIndicator, Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { API_URL } from '../config/api';
+
 export default function LoginScreen({ navigation }: any) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
-
-  const API_URL = Platform.OS === 'web' ? 'http://localhost:3001' : 'http://10.0.2.2:3001';
 
   const handleLogin = async () => {
     if (!email || !password) {
@@ -30,7 +30,12 @@ export default function LoginScreen({ navigation }: any) {
         // Save token and user info
         await AsyncStorage.setItem('token', data.access_token);
         await AsyncStorage.setItem('user', JSON.stringify(data.user));
-        navigation.replace('MainTabs');
+        
+        if (data.user.type === 'PERSONAL') {
+          navigation.replace('PersonalDashboard');
+        } else {
+          navigation.replace('MainTabs');
+        }
       } else {
         Alert.alert('Erro', data.message || 'Credenciais inválidas.');
       }
@@ -62,12 +67,12 @@ export default function LoginScreen({ navigation }: any) {
           style={styles.input} 
           placeholder="Senha" 
           placeholderTextColor="#64748b"
-          secureTextEntry
+          secureTextEntry={true}
           value={password}
           onChangeText={setPassword}
         />
         
-        <TouchableOpacity style={styles.button} onPress={handleLogin} disabled={loading}>
+        <TouchableOpacity style={styles.button} onPress={handleLogin} disabled={!!loading}>
           {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Entrar</Text>}
         </TouchableOpacity>
 
