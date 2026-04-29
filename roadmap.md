@@ -57,6 +57,10 @@ Este documento detalha o progresso do desenvolvimento e as próximas metas para 
 - [ ] **Log de Auditoria:** Rastreamento de visualização ou edição de treinos/dietas.
 - [x] **Gestão de Mídia:** Upload de fotos de evolução com visualização de alta fidelidade.
 
+### 🐛 Bugs Conhecidos (Priority)
+- [ ] **Navegação Personal Trainer:** Quando o Personal está logado e clica em "Treino", o sistema o redireciona para a visualização de aluno em vez de mostrar a gestão de treinos.
+
 ---
 > [!TIP]
-> **Status Atual:** Finalizamos o núcleo técnico de **Avaliação Física** e **Nutrição**, e hoje alcançamos a paridade visual da **Home Mobile**, garantindo uma experiência profissional e fluida para o aluno.
+> **Status Atual:** Finalizamos a paridade total da **Avaliação Física** e sincronizamos as métricas vitais em todo o ecossistema. O próximo foco deve ser a correção do fluxo de navegação do Personal Trainer.
+
