@@ -114,6 +114,20 @@ export default function AlunoPerfilPage() {
     };
   }, [id]);
 
+  useEffect(() => {
+    if (nutriGoal && !calcData.weight && !calcData.height) {
+      setCalcData({
+        weight: nutriGoal.weight ? String(Math.round(nutriGoal.weight)) : '',
+        height: nutriGoal.height ? String(Math.round(nutriGoal.height)) : '',
+        activity: nutriGoal.activity_level || 1.2
+      });
+    } else if (aluno && !calcData.weight && !calcData.height) {
+       const evolucoes = aluno.evolucoes || [];
+       const p = evolucoes.length > 0 ? evolucoes[evolucoes.length - 1].peso : aluno.peso_atual;
+       if (p) setCalcData(prev => ({ ...prev, weight: String(Math.round(p)) }));
+    }
+  }, [nutriGoal, aluno]);
+
   async function fetchNutriGoal() {
     try {
       const res = await fetch(`${API}/nutricao/aluno/${id}`, {
@@ -374,7 +388,12 @@ export default function AlunoPerfilPage() {
       const res = await fetch(`${API}/nutricao/aluno/${id}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token()}` },
-        body: JSON.stringify(nutriGoal)
+        body: JSON.stringify({
+          ...nutriGoal,
+          weight: Number(calcData.weight),
+          height: Number(calcData.height),
+          activity_level: Number(calcData.activity)
+        })
       });
       if (res.ok) {
         Toast.fire({ icon: 'success', title: 'Metas nutricionais salvas!' });
@@ -479,17 +498,26 @@ export default function AlunoPerfilPage() {
     <div className="text-center text-slate-400 pt-20">Aluno não encontrado.</div>
   );
 
-  const dieta = aluno.dietas?.[0];
-  const alimentos = dieta?.alimentos || [];
-  const evolucoes = aluno.evolucoes || [];
+  const dieta      = aluno?.dietas?.[0];
+  const alimentos  = dieta?.alimentos || [];
+  const evolucoes  = aluno?.evolucoes || [];
+  const avaliacoes = aluno?.avaliacoes_fisicas || [];
+  const treinos    = aluno?.treinos_vinculados || [];
+
+  const latestAvaliacao = [...avaliacoes].sort((a, b) => new Date(b.data).getTime() - new Date(a.data).getTime())[0] || null;
+  const latestEvolucao  = [...evolucoes].sort((a, b) => new Date(b.data).getTime() - new Date(a.data).getTime())[0] || null;
+
+  const currentPeso = latestAvaliacao?.peso || latestEvolucao?.peso || aluno?.peso_atual || '—';
+  const currentBf   = latestAvaliacao?.percentual_gordura || latestEvolucao?.medidas?.bf || aluno?.bf_atual || '—';
+
+
+
   const totalKcal = alimentos.reduce((s: number, a: any) => s + ((a.alimento.calorias * a.quantidade) / 100), 0);
   const totalProt = alimentos.reduce((s: number, a: any) => s + ((a.alimento.proteina * a.quantidade) / 100), 0);
   const totalCarb = alimentos.reduce((s: number, a: any) => s + ((a.alimento.carboidrato * a.quantidade) / 100), 0);
   const totalGord = alimentos.reduce((s: number, a: any) => s + ((a.alimento.gordura * a.quantidade) / 100), 0);
 
   const avatarUrl = aluno.user?.avatar_url || `https://api.dicebear.com/7.x/initials/svg?seed=${aluno.user?.name}&backgroundColor=1e3a5f`;
-  const pesoAtual = evolucoes.length > 0 ? evolucoes[evolucoes.length - 1].peso : aluno.peso_atual;
-  const bfAtual = evolucoes.length > 0 ? evolucoes[evolucoes.length - 1].medidas?.bf : aluno.bf_atual;
 
   const tabs: { key: Tab; label: string; icon: any }[] = [
     { key: 'visao-geral', label: 'Visão Geral', icon: LayoutDashboard },
@@ -541,12 +569,12 @@ export default function AlunoPerfilPage() {
         <div className="grid grid-cols-3 md:flex gap-4 md:gap-6 w-full md:w-auto pt-6 md:pt-0 border-t md:border-t-0 border-white/5 shrink-0">
           <div className="text-center">
             <p className="text-[10px] md:text-xs text-slate-500 uppercase tracking-wide mb-1 flex items-center justify-center gap-1"><Scale className="w-3 h-3" />Peso</p>
-            <p className="text-lg md:text-2xl font-bold text-slate-100">{pesoAtual || '—'}<span className="text-[10px] md:text-sm text-slate-500 font-normal"> kg</span></p>
+            <p className="text-lg md:text-2xl font-bold text-slate-100">{currentPeso}<span className="text-[10px] md:text-sm text-slate-500 font-normal"> kg</span></p>
           </div>
           <div className="hidden md:block w-px h-10 bg-white/5" />
           <div className="text-center">
             <p className="text-[10px] md:text-xs text-slate-500 uppercase tracking-wide mb-1 flex items-center justify-center gap-1"><Activity className="w-3 h-3" />BF</p>
-            <p className="text-lg md:text-2xl font-bold text-accent">{bfAtual || '—'}<span className="text-[10px] md:text-sm text-slate-500 font-normal"> %</span></p>
+            <p className="text-lg md:text-2xl font-bold text-accent">{currentBf}<span className="text-[10px] md:text-sm text-slate-500 font-normal"> %</span></p>
           </div>
           <div className="hidden md:block w-px h-10 bg-white/5" />
           <div className="text-center">

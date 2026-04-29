@@ -232,6 +232,10 @@ model NutritionalGoal {
   tdee         Float?   // Total Daily Energy Expenditure
   bmr          Float?   // Basal Metabolic Rate
   
+  weight       Float?   // Weight used for calculation
+  height       Float?   // Height used for calculation
+  activity_level Float? // Activity level used for calculation
+
   target_calories Float
   target_protein  Float // em gramas
   target_carbs    Float // em gramas

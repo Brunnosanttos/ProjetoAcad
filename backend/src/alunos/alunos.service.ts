@@ -105,10 +105,44 @@ export class AlunosService {
     });
   }
 
+  async getWeeklyEngagement(personalId: string): Promise<{ days: number[]; total: number }> {
+    const now = new Date();
+    const dayOfWeek = now.getDay();
+    const monday = new Date(now);
+    monday.setDate(now.getDate() - (dayOfWeek === 0 ? 6 : dayOfWeek - 1));
+    monday.setHours(0, 0, 0, 0);
+    const sunday = new Date(monday);
+    sunday.setDate(monday.getDate() + 7);
+
+    const alunos = await this.prisma.aluno.findMany({
+      where: { personal_id: personalId },
+      select: { id: true },
+    });
+    const alunoIds = alunos.map(a => a.id);
+
+    const evolucoes = await this.prisma.evolucao.findMany({
+      where: {
+        aluno_id: { in: alunoIds },
+        data: { gte: monday, lt: sunday },
+      },
+      select: { data: true },
+    });
+
+    const counts = [0, 0, 0, 0, 0, 0, 0];
+    evolucoes.forEach(e => {
+      const day = new Date(e.data).getDay();
+      const index = day === 0 ? 6 : day - 1;
+      counts[index]++;
+    });
+
+    return { days: counts, total: evolucoes.length };
+  }
+
   findAll(personalId?: string) {
     const include = {
       user: true,
       evolucoes: { orderBy: { data: 'desc' as const }, take: 1 },
+      avaliacoes_fisicas: { orderBy: { data: 'desc' as const }, take: 1 },
     };
     if (personalId) {
       return this.prisma.aluno.findMany({ where: { personal_id: personalId }, include });

@@ -244,8 +244,10 @@ export default function AlunosPage() {
                       <Scale className="w-2.5 h-2.5" />Peso
                     </p>
                     <p className="font-bold text-slate-200 text-sm">
-                      {aluno.evolucoes?.[0]?.peso || aluno.peso_atual || '—'}
-                      {(aluno.evolucoes?.[0]?.peso || aluno.peso_atual) ? ' kg' : ''}
+                      {(() => {
+                        const v = aluno.avaliacoes_fisicas?.[0]?.peso || aluno.evolucoes?.[0]?.peso || aluno.peso_atual;
+                        return v ? `${v} kg` : '—';
+                      })()}
                     </p>
                   </div>
                   <div className="text-center py-2 rounded-lg bg-white/[0.02]">
@@ -253,8 +255,10 @@ export default function AlunosPage() {
                       <Activity className="w-2.5 h-2.5" />BF
                     </p>
                     <p className="font-bold text-accent text-sm">
-                      {aluno.evolucoes?.[0]?.medidas?.bf || aluno.bf_atual || '—'}
-                      {(aluno.evolucoes?.[0]?.medidas?.bf || aluno.bf_atual) ? '%' : ''}
+                      {(() => {
+                        const v = aluno.avaliacoes_fisicas?.[0]?.percentual_gordura || aluno.evolucoes?.[0]?.medidas?.bf || aluno.bf_atual;
+                        return v ? `${v}%` : '—';
+                      })()}
                     </p>
                   </div>
                 </div>

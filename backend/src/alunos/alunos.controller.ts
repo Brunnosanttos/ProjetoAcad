@@ -40,6 +40,12 @@ export class AlunosController {
     return await this.alunosService.desvincularTreino(id, treinoId);
   }
 
+  @Get('engagement/weekly')
+  getWeeklyEngagement(@Req() req: any, @Query('personal_id') personalId?: string) {
+    const pid = personalId && personalId !== 'undefined' ? personalId : req.user?.personal?.id;
+    return this.alunosService.getWeeklyEngagement(pid);
+  }
+
   @Get()
   findAll(@Req() req: any, @Query('personal_id') personalId?: string) {
     const pid = personalId && personalId !== 'undefined' ? personalId : req.user?.personal?.id;

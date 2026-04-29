@@ -5,6 +5,8 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import LoginScreen from './src/screens/LoginScreen';
+import RegisterScreen from './src/screens/RegisterScreen';
+import ForgotPasswordScreen from './src/screens/ForgotPasswordScreen';
 import HomeScreen from './src/screens/HomeScreen';
 import TreinosScreen from './src/screens/TreinosScreen';
 import DietaScreen from './src/screens/DietaScreen';
@@ -12,6 +14,8 @@ import EvolucaoScreen from './src/screens/EvolucaoScreen';
 import PersonalDashboardScreen from './src/screens/PersonalDashboardScreen';
 import AlunoDetailScreen from './src/screens/AlunoDetailScreen';
 import AddAlunoScreen from './src/screens/AddAlunoScreen';
+import PlanosScreen from './src/screens/PlanosScreen';
+import AlunosScreen from './src/screens/AlunosScreen';
 import { Home, Dumbbell, Apple, TrendingUp } from 'lucide-react-native';
 
 const Stack = createNativeStackNavigator();
@@ -47,10 +51,14 @@ export default function App() {
       <NavigationContainer>
         <Stack.Navigator screenOptions={{ headerShown: false }}>
           <Stack.Screen name="Login" component={LoginScreen} />
+          <Stack.Screen name="Register" component={RegisterScreen} />
+          <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
           <Stack.Screen name="MainTabs" component={MainTabs} />
           <Stack.Screen name="PersonalDashboard" component={PersonalDashboardScreen} />
           <Stack.Screen name="AlunoDetail" component={AlunoDetailScreen} />
           <Stack.Screen name="AddAluno" component={AddAlunoScreen} />
+          <Stack.Screen name="Planos" component={PlanosScreen} />
+          <Stack.Screen name="Alunos" component={AlunosScreen} />
         </Stack.Navigator>
       </NavigationContainer>
     </SafeAreaProvider>

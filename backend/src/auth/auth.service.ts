@@ -47,45 +47,75 @@ export class AuthService {
     };
   }
 
-  async forgotPassword(email: string) {
+  async forgotPassword(email: string, isMobile: boolean = false) {
     const user = await this.prisma.user.findUnique({
       where: { email },
     });
 
     if (!user) {
       // For security, don't reveal if the user exists
-      return { message: 'Se o e-mail estiver cadastrado, um link de redefinição será enviado.' };
+      return { message: 'Se o e-mail estiver cadastrado, as instruções de redefinição serão enviadas.' };
     }
 
-    const token = randomBytes(32).toString('hex');
     const expires = new Date();
     expires.setHours(expires.getHours() + 1); // 1 hour expiration
 
-    await this.prisma.user.update({
-      where: { id: user.id },
-      data: {
-        activation_token: token,
-        token_expiration: expires,
-      },
-    });
+    if (isMobile) {
+      // Generate 6-digit code for mobile
+      const code = Math.floor(100000 + Math.random() * 900000).toString();
+      
+      await this.prisma.user.update({
+        where: { id: user.id },
+        data: {
+          verification_code: code,
+          token_expiration: expires,
+        },
+      });
 
-    await this.mailService.sendForgotPasswordEmail(user.email, user.name, token);
+      await this.mailService.sendVerificationCode(user.email, user.name, code);
+    } else {
+      // Generate hex token for web link
+      const token = randomBytes(32).toString('hex');
+      
+      await this.prisma.user.update({
+        where: { id: user.id },
+        data: {
+          activation_token: token,
+          token_expiration: expires,
+        },
+      });
 
-    return { message: 'Se o e-mail estiver cadastrado, um link de redefinição será enviado.' };
+      await this.mailService.sendForgotPasswordEmail(user.email, user.name, token);
+    }
+
+    return { message: 'Se o e-mail estiver cadastrado, as instruções de redefinição serão enviadas.' };
   }
 
   async resetPassword(data: any) {
-    const { token, password } = data;
+    const { token, code, email, password } = data;
 
-    const user = await this.prisma.user.findFirst({
-      where: {
-        activation_token: token,
-        token_expiration: { gte: new Date() },
-      },
-    });
+    let user;
+    if (code && email) {
+      // Mobile flow with code
+      user = await this.prisma.user.findFirst({
+        where: {
+          email,
+          verification_code: code,
+          token_expiration: { gte: new Date() },
+        },
+      });
+    } else {
+      // Web flow with token
+      user = await this.prisma.user.findFirst({
+        where: {
+          activation_token: token,
+          token_expiration: { gte: new Date() },
+        },
+      });
+    }
 
     if (!user) {
-      throw new BadRequestException('Token de redefinição inválido ou expirado.');
+      throw new BadRequestException('Código ou token de redefinição inválido ou expirado.');
     }
 
     const salt = await bcrypt.genSalt();
@@ -96,7 +126,9 @@ export class AuthService {
       data: {
         password: hashedPassword,
         activation_token: null,
+        verification_code: null,
         token_expiration: null,
+        status: 'ativo', // Ensure user is active after password reset
       },
     });
 
