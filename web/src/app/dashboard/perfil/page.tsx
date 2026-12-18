@@ -1,12 +1,13 @@
 "use client";
 
 import { useState, useEffect, useRef } from 'react';
-import { 
-  User as UserIcon, Mail, Shield, Calendar, 
-  Camera, CheckCircle, Loader2, Save, 
+import {
+  User as UserIcon, Mail, Shield, Calendar,
+  Camera, CheckCircle, Loader2, Save,
   CreditCard, Award, Users, ArrowRight, X, Lock
 } from 'lucide-react';
 import Link from 'next/link';
+import { API_URL } from '@/config/api';
 
 export default function PerfilPage() {
   const [user, setUser] = useState<any>(null);
@@ -16,7 +17,7 @@ export default function PerfilPage() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [success, setSuccess] = useState(false);
-  
+
   // Dynamic Stats
   const [stats, setStats] = useState({ alunos: 0, treinos: 0 });
   const [loadingStats, setLoadingStats] = useState(true);
@@ -44,10 +45,10 @@ export default function PerfilPage() {
   const fetchStats = async () => {
     try {
       const token = localStorage.getItem('fit_token');
-      
+
       const [resAlunos, resTreinos] = await Promise.all([
-        fetch('http://localhost:3001/alunos', { headers: { 'Authorization': `Bearer ${token}` } }),
-        fetch('http://localhost:3001/treinos', { headers: { 'Authorization': `Bearer ${token}` } })
+        fetch(`${API_URL}/alunos`, { headers: { 'Authorization': `Bearer ${token}` } }),
+        fetch(`${API_URL}/treinos`, { headers: { 'Authorization': `Bearer ${token}` } })
       ]);
 
       const [alunos, treinos] = await Promise.all([
@@ -73,7 +74,7 @@ export default function PerfilPage() {
 
     try {
       const token = localStorage.getItem('fit_token');
-      const res = await fetch(`http://localhost:3001/users/${user.id}`, {
+      const res = await fetch(`${API_URL}/users/${user.id}`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
@@ -117,7 +118,7 @@ export default function PerfilPage() {
     try {
       const token = localStorage.getItem('fit_token');
       // 1. Upload photo
-      const uploadRes = await fetch('http://localhost:3001/uploads', {
+      const uploadRes = await fetch(`${API_URL}/uploads`, {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${token}` },
         body: formData
@@ -127,7 +128,7 @@ export default function PerfilPage() {
       const uploadData = await uploadRes.json();
 
       // 2. Update user avatar_url
-      const userRes = await fetch(`http://localhost:3001/users/${user.id}`, {
+      const userRes = await fetch(`${API_URL}/users/${user.id}`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
@@ -159,11 +160,11 @@ export default function PerfilPage() {
       alert('As senhas não coincidem!');
       return;
     }
-    
+
     setIsChangingPass(true);
     try {
       const token = localStorage.getItem('fit_token');
-      const res = await fetch(`http://localhost:3001/users/${user.id}`, {
+      const res = await fetch(`${API_URL}/users/${user.id}`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
@@ -201,19 +202,19 @@ export default function PerfilPage() {
   return (
     <div className="max-w-4xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
       {/* Hidden File Input */}
-      <input 
-        type="file" 
-        ref={fileInputRef} 
-        onChange={handleFileUpload} 
-        className="hidden" 
-        accept="image/*" 
+      <input
+        type="file"
+        ref={fileInputRef}
+        onChange={handleFileUpload}
+        className="hidden"
+        accept="image/*"
       />
 
       {/* Header / Hero */}
       <div className="relative overflow-hidden rounded-3xl bg-[#090e1a] border border-white/5 p-8 md:p-12">
         <div className="absolute top-0 right-0 w-64 h-64 bg-brand/10 blur-[100px] -mr-32 -mt-32 rounded-full" />
         <div className="absolute bottom-0 left-0 w-64 h-64 bg-accent/5 blur-[100px] -ml-32 -mb-32 rounded-full" />
-        
+
         <div className="relative z-10 flex flex-col md:flex-row items-center gap-8">
           <div className="relative group">
             <div className="w-32 h-32 rounded-3xl overflow-hidden border-4 border-brand/20 shadow-2xl shadow-brand/20 bg-slate-900">
@@ -225,14 +226,14 @@ export default function PerfilPage() {
                 <img src={avatarUrl} alt={user.name} className="w-full h-full object-cover" />
               )}
             </div>
-            <button 
+            <button
               onClick={handlePhotoClick}
               className="absolute -bottom-2 -right-2 p-2 bg-brand text-white rounded-xl shadow-lg hover:scale-110 transition-transform duration-200"
             >
               <Camera className="w-4 h-4" />
             </button>
           </div>
-          
+
           <div className="text-center md:text-left space-y-2">
             <div className="flex flex-wrap justify-center md:justify-start items-center gap-3">
               <h1 className="text-3xl font-bold text-white">{user.name}</h1>
@@ -255,14 +256,14 @@ export default function PerfilPage() {
         <div className="md:col-span-2 space-y-6">
           <div className="glass-card rounded-3xl p-8 border border-white/5">
             <h2 className="text-xl font-bold text-white mb-6">Informações Pessoais</h2>
-            
+
             <form onSubmit={handleSave} className="space-y-5">
               <div className="space-y-2">
                 <label className="text-sm font-medium text-slate-400 px-1">Nome Completo</label>
                 <div className="relative">
                   <UserIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
-                  <input 
-                    type="text" 
+                  <input
+                    type="text"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     className="w-full bg-white/[0.03] border border-white/10 rounded-xl py-3 pl-12 pr-4 text-white focus:border-brand focus:ring-1 focus:ring-brand outline-none transition-all"
@@ -274,8 +275,8 @@ export default function PerfilPage() {
                 <label className="text-sm font-medium text-slate-400 px-1">E-mail de Acesso</label>
                 <div className="relative">
                   <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
-                  <input 
-                    type="email" 
+                  <input
+                    type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     className="w-full bg-white/[0.03] border border-white/10 rounded-xl py-3 pl-12 pr-4 text-white focus:border-brand focus:ring-1 focus:ring-brand outline-none transition-all"
@@ -285,14 +286,13 @@ export default function PerfilPage() {
 
               <div className="pt-4 flex items-center justify-between">
                 <p className="text-xs text-slate-500 max-w-[200px]">Suas informações são usadas para identificação nos relatórios dos alunos.</p>
-                <button 
-                  type="submit" 
+                <button
+                  type="submit"
                   disabled={isSaving}
-                  className={`flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-sm transition-all ${
-                    success 
-                    ? 'bg-emerald-500 text-white shadow-lg shadow-emerald-500/20' 
-                    : 'bg-brand hover:bg-brand-dark text-white shadow-lg shadow-brand/20 hover:-translate-y-0.5'
-                  }`}
+                  className={`flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-sm transition-all ${success
+                      ? 'bg-emerald-500 text-white shadow-lg shadow-emerald-500/20'
+                      : 'bg-brand hover:bg-brand-dark text-white shadow-lg shadow-brand/20 hover:-translate-y-0.5'
+                    }`}
                 >
                   {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : (success ? <CheckCircle className="w-4 h-4" /> : <Save className="w-4 h-4" />)}
                   {success ? 'Salvo!' : 'Salvar Alterações'}
@@ -313,7 +313,7 @@ export default function PerfilPage() {
                   <p className="text-xs text-slate-500">Mantenha sua conta protegida</p>
                 </div>
               </div>
-              <button 
+              <button
                 onClick={() => setShowPassModal(true)}
                 className="text-xs font-bold text-brand hover:underline"
               >
@@ -328,17 +328,17 @@ export default function PerfilPage() {
           {/* Plan Card */}
           <div className="glass-card rounded-3xl p-6 border border-brand/20 bg-gradient-to-br from-brand/5 to-transparent relative overflow-hidden">
             <div className="absolute -right-4 -top-4 w-24 h-24 bg-brand/10 blur-2xl rounded-full" />
-            
+
             <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
               <CreditCard className="w-5 h-5 text-brand" /> Plano Atual
             </h3>
-            
+
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <span className="text-2xl font-black text-brand italic tracking-tighter">{user.plan_type || 'FREE'}</span>
                 <span className="text-xs font-medium text-slate-400 bg-white/5 px-2 py-1 rounded">R$ 0,00/mês</span>
               </div>
-              
+
               <div className="space-y-2">
                 <div className="flex items-center gap-2 text-xs text-slate-300">
                   <CheckCircle className="w-3 h-3 text-emerald-500" /> Até 5 alunos ativos
@@ -351,7 +351,7 @@ export default function PerfilPage() {
                 </div>
               </div>
 
-              <Link 
+              <Link
                 href="/dashboard/planos"
                 className="w-full mt-4 py-3 bg-white text-black font-bold text-xs rounded-xl hover:bg-slate-200 transition-colors flex items-center justify-center gap-2"
               >
@@ -365,7 +365,7 @@ export default function PerfilPage() {
             <h3 className="text-lg font-bold text-white flex items-center gap-2">
               <Award className="w-5 h-5 text-accent" /> Conquistas
             </h3>
-            
+
             <div className="grid grid-cols-2 gap-4">
               <div className="text-center p-4 bg-white/[0.02] rounded-2xl border border-white/5">
                 <Users className="w-5 h-5 text-brand mx-auto mb-2" />
@@ -394,12 +394,12 @@ export default function PerfilPage() {
                 <X className="w-5 h-5 text-slate-400" />
               </button>
             </div>
-            
+
             <form onSubmit={handleChangePassword} className="p-6 space-y-4">
               <div className="space-y-2">
                 <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Nova Senha</label>
-                <input 
-                  type="password" 
+                <input
+                  type="password"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   required
@@ -408,17 +408,17 @@ export default function PerfilPage() {
               </div>
               <div className="space-y-2">
                 <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Confirmar Nova Senha</label>
-                <input 
-                  type="password" 
+                <input
+                  type="password"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   required
                   className="w-full bg-slate-900 border border-white/10 rounded-xl py-3 px-4 text-white focus:border-brand outline-none"
                 />
               </div>
-              
-              <button 
-                type="submit" 
+
+              <button
+                type="submit"
                 disabled={isChangingPass}
                 className="w-full py-4 bg-brand text-white font-bold rounded-xl shadow-lg shadow-brand/20 hover:bg-brand-dark transition-all flex items-center justify-center gap-2"
               >

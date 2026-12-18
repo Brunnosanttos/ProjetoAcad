@@ -90,19 +90,21 @@ export default function AlunoDetailScreen({ route, navigation }: any) {
         height: nutriGoal.height ? String(Math.round(nutriGoal.height)) : prev.height,
         activity: nutriGoal.activity_level || prev.activity,
       }));
-    } else if (aluno && !calcData.weight && !calcData.height) {
-      const evolucoes  = aluno?.evolucoes || [];
-      const avaliacoes = aluno?.avaliacoes_fisicas || [];
-      const p = evolucoes.length > 0 ? evolucoes[evolucoes.length - 1].peso : aluno.peso_atual;
-      const h = avaliacoes.length > 0 ? avaliacoes[0].altura : '';
+    } else if (aluno) {
+      const sortedEvals = [...(aluno.avaliacoes_fisicas || [])].sort((a, b) => new Date(b.data).getTime() - new Date(a.data).getTime());
+      const sortedEvos  = [...(aluno.evolucoes || [])].sort((a, b) => new Date(b.data).getTime() - new Date(a.data).getTime());
       
-      if (p || h) {
-        setCalcData(prev => ({
-          ...prev,
-          weight: p ? String(Math.round(p)) : prev.weight,
-          height: h ? String(Math.round(h)) : prev.height,
-        }));
-      }
+      const latestEval = sortedEvals[0] || null;
+      const latestEvo  = sortedEvos[0] || null;
+      
+      const p = latestEval?.peso || latestEvo?.peso || aluno.peso_atual;
+      const h = latestEval?.altura || aluno.altura_inicial || '';
+      
+      setCalcData(prev => ({
+        ...prev,
+        weight: (!prev.weight || prev.weight === '0') && p ? String(Math.round(p)) : prev.weight,
+        height: (!prev.height || prev.height === '0') && h ? String(Math.round(h)) : prev.height,
+      }));
     }
   }, [aluno, nutriGoal]);
 

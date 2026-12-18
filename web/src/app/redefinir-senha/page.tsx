@@ -4,6 +4,7 @@ import { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Dumbbell, Eye, EyeOff, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
 import Link from 'next/link';
+import { API_URL } from '@/config/api';
 
 function ResetPasswordForm() {
   const router = useRouter();
@@ -25,7 +26,7 @@ function ResetPasswordForm() {
 
   const handleReset = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (password !== confirmPassword) {
       setError('As senhas não coincidem.');
       return;
@@ -40,7 +41,7 @@ function ResetPasswordForm() {
     setError('');
 
     try {
-      const res = await fetch('http://localhost:3001/auth/reset-password', {
+      const res = await fetch(`${API_URL}/auth/reset-password`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ token, password }),
@@ -71,8 +72,8 @@ function ResetPasswordForm() {
         <p className="text-slate-400 mb-8 leading-relaxed">
           Sua senha foi redefinida com sucesso. Você será redirecionado para o login em instantes.
         </p>
-        <Link 
-          href="/" 
+        <Link
+          href="/"
           className="inline-block bg-brand text-white font-bold py-3 px-8 rounded-xl hover:bg-brand-dark transition-all"
         >
           Ir para Login
@@ -92,7 +93,7 @@ function ResetPasswordForm() {
         <div className="space-y-2">
           <label className="text-sm font-medium text-slate-300">Nova senha</label>
           <div className="relative">
-            <input 
+            <input
               type={showPassword ? "text" : "password"}
               value={password}
               onChange={e => setPassword(e.target.value)}
@@ -100,7 +101,7 @@ function ResetPasswordForm() {
               className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 outline-none focus:border-brand focus:ring-1 focus:ring-brand transition-all text-slate-100"
               placeholder="••••••••"
             />
-            <button 
+            <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
               className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300"
@@ -112,7 +113,7 @@ function ResetPasswordForm() {
 
         <div className="space-y-2">
           <label className="text-sm font-medium text-slate-300">Confirmar nova senha</label>
-          <input 
+          <input
             type={showPassword ? "text" : "password"}
             value={confirmPassword}
             onChange={e => setConfirmPassword(e.target.value)}
@@ -129,8 +130,8 @@ function ResetPasswordForm() {
           </div>
         )}
 
-        <button 
-          type="submit" 
+        <button
+          type="submit"
           disabled={loading || !!error && !password}
           className="w-full bg-gradient-to-r from-brand to-brand-dark text-white font-semibold rounded-xl px-4 py-3 flex items-center justify-center gap-2 hover:opacity-90 active:scale-[0.98] transition-all disabled:opacity-50 shadow-lg shadow-brand/10"
         >
@@ -150,7 +151,7 @@ export default function RedefinirSenha() {
     <div className="min-h-screen bg-[#020617] flex items-center justify-center p-6 text-slate-100 relative overflow-hidden">
       {/* Background Decor */}
       <div className="absolute top-[-20%] left-[-10%] w-[50%] h-[50%] bg-accent/10 blur-[120px] rounded-full mix-blend-screen pointer-events-none" />
-      
+
       <div className="w-full max-w-md z-10">
         <div className="flex items-center gap-3 mb-10 justify-center">
           <div className="p-3 bg-gradient-to-br from-brand to-accent rounded-xl shadow-lg">

@@ -8,6 +8,8 @@ import {
 import { useRouter } from 'next/navigation';
 import { Fancybox } from "@fancyapps/ui";
 import "@fancyapps/ui/dist/fancybox/fancybox.css";
+import Link from 'next/link';
+import { API_URL } from '@/config/api';
 import Swal from 'sweetalert2';
 
 const Toast = Swal.mixin({
@@ -20,7 +22,7 @@ const Toast = Swal.mixin({
   color: '#f8fafc',
 });
 
-const API = 'http://localhost:3001';
+const API = API_URL;
 const token = () => typeof window !== 'undefined' ? localStorage.getItem('fit_token') || '' : '';
 
 export default function AlunoDashboard() {
@@ -28,7 +30,7 @@ export default function AlunoDashboard() {
   const [user, setUser] = useState<any>(null);
   const [aluno, setAluno] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-  
+
   // Avatar states
   const [isAvatarMenuOpen, setIsAvatarMenuOpen] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
@@ -65,7 +67,7 @@ export default function AlunoDashboard() {
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !user) return;
-    
+
     if (file.size > 5 * 1024 * 1024) {
       Toast.fire({ icon: 'error', title: 'A imagem deve ter no máximo 5MB.' });
       return;
@@ -91,9 +93,9 @@ export default function AlunoDashboard() {
       // Update user
       const updateRes = await fetch(`${API}/users/${user.id}`, {
         method: 'PATCH',
-        headers: { 
+        headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token()}` 
+          Authorization: `Bearer ${token()}`
         },
         body: JSON.stringify({ avatar_url: url })
       });
@@ -123,7 +125,7 @@ export default function AlunoDashboard() {
 
   const dieta = aluno?.dietas?.[0];
   const alimentos = dieta?.alimentos || [];
-  
+
   const totalKcal = alimentos.reduce((s: number, a: any) => s + ((a.alimento.calorias * a.quantidade) / 100), 0);
   const totalProt = alimentos.reduce((s: number, a: any) => s + ((a.alimento.proteina * a.quantidade) / 100), 0);
   const totalCarb = alimentos.reduce((s: number, a: any) => s + ((a.alimento.carboidrato * a.quantidade) / 100), 0);
@@ -140,7 +142,7 @@ export default function AlunoDashboard() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-4">
           <div className="relative">
-            <button 
+            <button
               onClick={() => setIsAvatarMenuOpen(!isAvatarMenuOpen)}
               disabled={isUploading}
               className="relative w-16 h-16 rounded-2xl overflow-hidden border-2 border-brand/20 shrink-0 group transition-all hover:scale-105 active:scale-95"
@@ -150,14 +152,14 @@ export default function AlunoDashboard() {
                 {isUploading ? <Loader2 className="w-5 h-5 animate-spin text-white" /> : <User className="w-5 h-5 text-white" />}
               </div>
             </button>
-            
+
             {/* Avatar Menu */}
             {isAvatarMenuOpen && (
               <>
                 <div className="fixed inset-0 z-40" onClick={() => setIsAvatarMenuOpen(false)} />
                 <div className="absolute top-20 left-0 w-48 bg-slate-900 border border-white/10 rounded-xl shadow-xl z-50 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
                   {user?.avatar_url && (
-                    <a 
+                    <a
                       href={avatarUrl}
                       data-fancybox="profile-photo"
                       onClick={() => setIsAvatarMenuOpen(false)}
@@ -166,7 +168,7 @@ export default function AlunoDashboard() {
                       Ver foto atual
                     </a>
                   )}
-                  <button 
+                  <button
                     onClick={() => fileInputRef.current?.click()}
                     className="w-full px-4 py-3 text-left text-sm text-brand font-medium hover:bg-white/5 transition-colors border-t border-white/5"
                   >
@@ -175,17 +177,17 @@ export default function AlunoDashboard() {
                 </div>
               </>
             )}
-            
+
             {/* Hidden File Input */}
-            <input 
-              type="file" 
-              ref={fileInputRef} 
-              onChange={handleAvatarUpload} 
-              accept="image/*" 
-              className="hidden" 
+            <input
+              type="file"
+              ref={fileInputRef}
+              onChange={handleAvatarUpload}
+              accept="image/*"
+              className="hidden"
             />
           </div>
-          
+
           <div>
             <h1 className="text-3xl font-bold text-white">Olá, {user?.name?.split(' ')[0]}! 👋</h1>
             <p className="text-slate-400">Seu personal: <span className="text-brand font-semibold">{aluno?.personal?.user?.name || '—'}</span></p>

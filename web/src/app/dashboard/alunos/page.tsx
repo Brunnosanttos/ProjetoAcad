@@ -305,14 +305,14 @@ export default function AlunosPage() {
                   <h3 className="text-2xl font-bold text-white">Convite Pronto!</h3>
                   <p className="text-slate-400 mt-2">Envie o link abaixo para <b>{nome}</b>. Ao entrar, ele escolherá o próprio e-mail e senha.</p>
                 </div>
-                
+
                 <div className="bg-slate-900/80 border border-white/10 rounded-2xl p-5 text-left">
                   <p className="text-[10px] text-slate-500 mb-2 uppercase font-bold tracking-wider">Link de Acesso Único</p>
                   <div className="flex items-center gap-3">
                     <p className="flex-1 bg-black/40 border border-white/5 text-xs text-brand font-mono truncate p-3 rounded-xl">
                       {lastInviteLink}
                     </p>
-                    <button 
+                    <button
                       onClick={() => copyToClipboard(lastInviteLink)}
                       className="bg-brand hover:bg-brand-dark text-white p-3 rounded-xl transition-all active:scale-90"
                       title="Copiar Link"
@@ -323,7 +323,7 @@ export default function AlunosPage() {
                 </div>
 
                 <div className="flex flex-col gap-3">
-                  <a 
+                  <a
                     href={`https://wa.me/?text=${encodeURIComponent(`Olá ${nome}! Aqui está seu link de acesso para o FitPro. Basta entrar e escolher seu e-mail e senha: ${lastInviteLink}`)}`}
                     target="_blank"
                     className="w-full bg-[#25D366] hover:bg-[#20ba59] text-white font-bold py-4 rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/10"
@@ -331,7 +331,7 @@ export default function AlunosPage() {
                     <MessageSquare size={20} />
                     Mandar por WhatsApp
                   </a>
-                  <button 
+                  <button
                     onClick={() => { setIsModalOpen(false); setLastInviteLink(''); }}
                     className="w-full bg-slate-800 hover:bg-slate-700 text-white font-bold py-3 rounded-xl transition-colors text-sm"
                   >
@@ -346,7 +346,7 @@ export default function AlunosPage() {
                   <input type="text" value={nome} onChange={e => setNome(e.target.value)} required placeholder="Ex: Carlos Silva"
                     className="w-full bg-slate-900 border border-white/10 rounded-xl px-4 py-3 outline-none focus:border-brand transition-colors text-slate-100" />
                 </div>
-                
+
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-slate-300">Objetivo</label>
                   <select value={objetivo} onChange={e => setObjetivo(e.target.value)}

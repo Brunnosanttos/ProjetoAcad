@@ -2,10 +2,12 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
-import { 
+import {
   LayoutDashboard, Users, Dumbbell, Settings,
   LogOut, Menu, X, ChevronRight, CreditCard
 } from 'lucide-react';
+
+import { API_URL } from '@/config/api';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -17,7 +19,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   useEffect(() => {
     const token = localStorage.getItem('fit_token');
     if (!token) { router.push('/'); return; }
-    
+
     const refreshUser = () => {
       const userData = localStorage.getItem('user');
       if (userData) setUser(JSON.parse(userData));
@@ -30,9 +32,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     const u = JSON.parse(userData || '{}');
     const personalId = u.personal?.id;
     if (personalId && token) {
-      fetch(`http://localhost:3001/alunos?personal_id=${personalId}`, {
+      fetch(`${API_URL}/alunos?personal_id=${personalId}`, {
         headers: { Authorization: `Bearer ${token}` }
-      }).then(r => r.ok ? r.json() : []).then(data => setAlunosCount(data.length)).catch(() => {});
+      }).then(r => r.ok ? r.json() : []).then(data => setAlunosCount(data.length)).catch(() => { });
     }
 
     window.addEventListener('user-updated', refreshUser);
@@ -61,11 +63,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     return (
       <button
         onClick={() => { router.push(item.href); onClick?.(); }}
-        className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all group ${
-          isActive
+        className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all group ${isActive
             ? 'bg-brand/15 text-brand border border-brand/20'
             : 'text-slate-400 hover:bg-white/5 hover:text-slate-200 border border-transparent'
-        }`}
+          }`}
       >
         <Icon className={`w-5 h-5 shrink-0 ${isActive ? 'text-brand' : ''}`} />
         <span className="flex-1 text-left">{item.name}</span>
@@ -122,14 +123,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
         {/* User Footer */}
         <div className="p-3 border-t border-white/5 space-y-1">
-          <button 
+          <button
             onClick={() => router.push('/dashboard/perfil')}
             className="w-full flex items-center gap-3 px-3 py-3 rounded-lg bg-white/[0.02] border border-white/5 mb-2 hover:bg-white/5 transition-colors group"
           >
             <div className="w-9 h-9 rounded-full bg-gradient-to-br from-brand/30 to-accent/30 border border-white/10 flex items-center justify-center overflow-hidden shrink-0">
-              <img 
-                src={user.avatar_url || `https://api.dicebear.com/7.x/initials/svg?seed=${user.name}`} 
-                alt="Profile" 
+              <img
+                src={user.avatar_url || `https://api.dicebear.com/7.x/initials/svg?seed=${user.name}`}
+                alt="Profile"
                 className="w-full h-full object-cover"
               />
             </div>

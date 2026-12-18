@@ -145,8 +145,8 @@ export default function AlunoEvolucaoPage() {
                   const diff = prev ? (e.peso - prev.peso) : null;
                   const fotos = Array.isArray(e.fotos) ? e.fotos : [];
                   return (
-                    <tr 
-                      key={e.id} 
+                    <tr
+                      key={e.id}
                       className="hover:bg-white/[0.05] cursor-pointer transition-colors group"
                       onClick={() => setSelectedEvo(e)}
                     >
@@ -173,9 +173,9 @@ export default function AlunoEvolucaoPage() {
                           ? (
                             <div className="flex justify-center" onClick={(ev) => ev.stopPropagation()}>
                               {fotos.map((f: string, fIdx: number) => (
-                                <a 
-                                  key={fIdx} 
-                                  href={f} 
+                                <a
+                                  key={fIdx}
+                                  href={f}
                                   data-fancybox={`gallery-${e.id}`}
                                   className={fIdx === 0 ? "inline-flex items-center gap-1 text-xs text-brand bg-brand/10 px-2.5 py-1.5 rounded-lg hover:bg-brand/20 transition-colors font-bold" : "hidden"}
                                 >
@@ -205,7 +205,7 @@ export default function AlunoEvolucaoPage() {
                 <h2 className="text-xl font-bold text-white">Minha Avaliação</h2>
                 <p className="text-sm text-slate-500">{new Date(selectedEvo.data).toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' })}</p>
               </div>
-              <button 
+              <button
                 onClick={() => setSelectedEvo(null)}
                 className="p-2 hover:bg-white/10 rounded-full transition-colors text-slate-400"
               >
@@ -235,7 +235,7 @@ export default function AlunoEvolucaoPage() {
 
               {/* Medidas Detalhadas (Collapsible) */}
               <div className="space-y-3">
-                <button 
+                <button
                   onClick={() => setShowModalMeasures(!showModalMeasures)}
                   className="w-full flex items-center justify-between p-4 bg-white/[0.02] border border-white/5 rounded-2xl hover:bg-white/[0.05] transition-all group"
                 >
@@ -291,10 +291,10 @@ export default function AlunoEvolucaoPage() {
                   </h3>
                   <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
                     {selectedEvo.fotos.map((foto: string, idx: number) => (
-                      <a 
-                        key={idx} 
-                        href={foto} 
-                        data-fancybox="modal-gallery-aluno" 
+                      <a
+                        key={idx}
+                        href={foto}
+                        data-fancybox="modal-gallery-aluno"
                         className="aspect-square rounded-xl overflow-hidden border border-white/10 hover:border-brand/50 transition-all hover:scale-[1.02]"
                       >
                         <img src={foto} className="w-full h-full object-cover" />
@@ -317,7 +317,7 @@ export default function AlunoEvolucaoPage() {
             </div>
 
             <div className="p-6 border-t border-white/5 bg-white/[0.02]">
-              <button 
+              <button
                 onClick={() => setSelectedEvo(null)}
                 className="w-full py-4 bg-slate-800 hover:bg-slate-700 text-white font-bold rounded-2xl transition-colors"
               >

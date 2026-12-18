@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Dumbbell, ArrowRight, ActivitySquare, Eye, EyeOff } from 'lucide-react';
 import Link from 'next/link';
+import { API_URL } from '@/config/api';
 
 export default function Login() {
   const router = useRouter();
@@ -17,19 +18,19 @@ export default function Login() {
     e.preventDefault();
     setLoading(true);
     setLoginError(false);
-    
+
     try {
-      const res = await fetch('http://localhost:3001/auth/login', {
+      const res = await fetch(`${API_URL}/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password }),
       });
-      
+
       if (res.ok) {
         const data = await res.json();
         localStorage.setItem('fit_token', data.access_token);
         localStorage.setItem('user', JSON.stringify(data.user));
-        
+
         if (data.user.type === 'ALUNO') {
           router.push('/aluno');
         } else {
@@ -48,11 +49,11 @@ export default function Login() {
 
   return (
     <div className="min-h-screen bg-[#020617] flex relative overflow-hidden text-slate-100">
-      
+
       {/* Background Decor */}
       <div className="absolute top-[-20%] left-[-10%] w-[50%] h-[50%] bg-brand/20 blur-[120px] rounded-full mix-blend-screen pointer-events-none" />
       <div className="absolute bottom-[-20%] right-[-10%] w-[50%] h-[50%] bg-accent/20 blur-[120px] rounded-full mix-blend-screen pointer-events-none" />
-      
+
       {/* Left/Main Login Section */}
       <div className="w-full lg:w-1/2 flex items-center justify-center p-8 z-10">
         <div className="w-full max-w-md animate-in fade-in slide-in-from-bottom-8 duration-700">
@@ -64,7 +65,7 @@ export default function Login() {
               Fit<span className="gradient-text">Pro</span>
             </h1>
           </div>
-          
+
           <div className="mb-10">
             <h2 className="text-3xl font-semibold mb-2">Bem-vindo de volta</h2>
             <p className="text-slate-400">Entre na plataforma de elite para Personal Trainers.</p>
@@ -73,8 +74,8 @@ export default function Login() {
           <form onSubmit={handleLogin} className="space-y-6">
             <div className="space-y-2">
               <label className="text-sm font-medium text-slate-300">E-mail</label>
-              <input 
-                type="email" 
+              <input
+                type="email"
                 value={email}
                 onChange={e => {
                   setEmail(e.target.value);
@@ -91,8 +92,8 @@ export default function Login() {
                 <Link href="/esqueceu-senha" className="text-brand text-sm hover:text-brand-dark transition-colors">Esqueceu?</Link>
               </div>
               <div className="relative">
-                <input 
-                  type={showPassword ? "text" : "password"} 
+                <input
+                  type={showPassword ? "text" : "password"}
                   value={password}
                   onChange={e => {
                     setPassword(e.target.value);
@@ -102,7 +103,7 @@ export default function Login() {
                   className={`w-full bg-slate-900 border ${loginError ? 'border-red-500 ring-1 ring-red-500' : 'border-slate-800 focus:border-brand focus:ring-brand'} rounded-xl px-4 py-3 outline-none focus:ring-1 transition-all text-slate-100 placeholder-slate-600`}
                   placeholder="••••••••"
                 />
-                <button 
+                <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 transition-colors"
@@ -111,15 +112,15 @@ export default function Login() {
                 </button>
               </div>
             </div>
-            
+
             {loginError && (
               <p className="text-red-500 text-sm font-medium animate-in fade-in slide-in-from-top-1 duration-300">
                 E-mail ou senha incorretos. Tente novamente.
               </p>
             )}
 
-            <button 
-              type="submit" 
+            <button
+              type="submit"
               disabled={loading}
               className="w-full mt-2 bg-gradient-to-r from-brand to-brand-dark text-white font-semibold rounded-xl px-4 py-3 flex items-center justify-center gap-2 hover:opacity-90 active:scale-[0.98] transition-all disabled:opacity-50"
             >
@@ -159,9 +160,9 @@ export default function Login() {
           </p>
           <div className="flex items-center justify-center gap-4 pt-4">
             <div className="flex -space-x-4">
-              {[1,2,3,4].map(i => (
+              {[1, 2, 3, 4].map(i => (
                 <div key={i} className="w-12 h-12 rounded-full border-2 border-[#0f172a] bg-slate-800 flex items-center justify-center text-xs overflow-hidden">
-                  <img src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${i+10}`} alt="avatar" />
+                  <img src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${i + 10}`} alt="avatar" />
                 </div>
               ))}
             </div>
@@ -169,7 +170,7 @@ export default function Login() {
           </div>
         </div>
       </div>
-      
+
     </div>
   );
 }

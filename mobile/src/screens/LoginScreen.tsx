@@ -15,6 +15,7 @@ export default function LoginScreen({ navigation }: any) {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const handleLogin = async () => {
     if (!email || !password) {
@@ -23,6 +24,7 @@ export default function LoginScreen({ navigation }: any) {
     }
 
     setLoading(true);
+    setError(null);
     
     try {
       const res = await fetch(`${API_URL}/auth/login`, {
@@ -43,7 +45,7 @@ export default function LoginScreen({ navigation }: any) {
           navigation.replace('MainTabs');
         }
       } else {
-        Alert.alert('Erro', data.message || 'Credenciais inválidas.');
+        setError(data.message || 'E-mail ou senha incorretos.');
       }
     } catch (e) {
       console.error(e);
@@ -122,6 +124,12 @@ export default function LoginScreen({ navigation }: any) {
             </View>
           </View>
           
+          {error && (
+            <View style={styles.errorContainer}>
+              <Text style={styles.errorText}>{error}</Text>
+            </View>
+          )}
+          
           <TouchableOpacity 
             style={styles.button} 
             onPress={handleLogin} 
@@ -185,16 +193,33 @@ const styles = StyleSheet.create({
     justifyContent: 'center', 
     alignItems: 'center',
     marginBottom: 20,
-    shadowColor: '#3b82f6',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.3,
-    shadowRadius: 15,
-    elevation: 10,
+    ...Platform.select({
+      ios: {
+        shadowColor: '#3b82f6',
+        shadowOffset: { width: 0, height: 10 },
+        shadowOpacity: 0.3,
+        shadowRadius: 15,
+      },
+      android: {
+        elevation: 10,
+      }
+    })
   },
   logoRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 32 },
   logoText: { fontSize: 32, fontWeight: '900', color: '#fff', letterSpacing: -1 },
   welcomeTitle: { fontSize: 28, fontWeight: 'bold', color: '#fff', marginBottom: 8 },
   subtitle: { color: '#94a3b8', fontSize: 16, lineHeight: 24 },
+  
+  errorContainer: { 
+    backgroundColor: 'rgba(239, 68, 68, 0.1)', 
+    padding: 12, 
+    borderRadius: 12, 
+    marginBottom: 16, 
+    borderWidth: 1, 
+    borderColor: 'rgba(239, 68, 68, 0.2)' 
+  },
+  errorText: { color: '#ef4444', fontSize: 14, fontWeight: '600', textAlign: 'center' },
+
   form: { width: '100%' },
   inputGroup: { marginBottom: 20 },
   labelRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },

@@ -121,7 +121,7 @@ function InviteContent() {
         </div>
         <h2 className="text-2xl font-bold mb-4 text-white">Bem-vindo ao time!</h2>
         <p className="text-slate-400 mb-8 leading-relaxed">
-          Sua conta foi verificada e criada com sucesso. <br/> Prepare-se para sua melhor versão!
+          Sua conta foi verificada e criada com sucesso. <br /> Prepare-se para sua melhor versão!
         </p>
       </div>
     );
@@ -132,14 +132,14 @@ function InviteContent() {
       <div className="mb-10 text-center">
         <div className="flex justify-center mb-6">
           <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-slate-800/50 border border-white/5">
-             <div className={`w-2 h-2 rounded-full ${step === 1 ? 'bg-brand' : 'bg-slate-600'}`} />
-             <div className={`w-2 h-2 rounded-full ${step === 2 ? 'bg-brand' : 'bg-slate-600'}`} />
+            <div className={`w-2 h-2 rounded-full ${step === 1 ? 'bg-brand' : 'bg-slate-600'}`} />
+            <div className={`w-2 h-2 rounded-full ${step === 2 ? 'bg-brand' : 'bg-slate-600'}`} />
           </div>
         </div>
         <h2 className="text-3xl font-bold mb-2 text-white">Olá, {inviteData?.student_name}!</h2>
         <p className="text-slate-400">
-          {step === 1 
-            ? `Você foi convidado pelo personal ${inviteData?.personal_name}. Escolha seus dados de acesso.` 
+          {step === 1
+            ? `Você foi convidado pelo personal ${inviteData?.personal_name}. Escolha seus dados de acesso.`
             : `Enviamos um código de 6 dígitos para ${email}.`}
         </p>
       </div>
@@ -150,8 +150,8 @@ function InviteContent() {
             <label className="text-sm font-medium text-slate-400 flex items-center gap-2">
               <Mail size={14} className="text-brand" /> Seu e-mail principal
             </label>
-            <input 
-              type="email" 
+            <input
+              type="email"
               value={email}
               onChange={e => setEmail(e.target.value)}
               required
@@ -165,7 +165,7 @@ function InviteContent() {
               <Lock size={14} className="text-brand" /> Crie uma senha forte
             </label>
             <div className="relative">
-              <input 
+              <input
                 type={showPassword ? "text" : "password"}
                 value={password}
                 onChange={e => setPassword(e.target.value)}
@@ -173,7 +173,7 @@ function InviteContent() {
                 className="w-full bg-slate-950 border border-white/10 rounded-xl px-5 py-4 outline-none focus:border-brand focus:ring-1 focus:ring-brand/20 transition-all text-slate-100 placeholder-slate-700"
                 placeholder="No mínimo 6 caracteres"
               />
-              <button 
+              <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
                 className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300"
@@ -189,8 +189,8 @@ function InviteContent() {
             </div>
           )}
 
-          <button 
-            type="submit" 
+          <button
+            type="submit"
             disabled={loading}
             className="w-full bg-brand hover:bg-brand-dark text-white font-bold rounded-xl py-4 flex items-center justify-center gap-2 transition-all active:scale-95 shadow-xl shadow-brand/20"
           >
@@ -205,8 +205,8 @@ function InviteContent() {
               Digite o código de 6 dígitos
             </label>
             <div className="flex justify-center">
-              <input 
-                type="text" 
+              <input
+                type="text"
                 maxLength={6}
                 value={code}
                 onChange={e => setCode(e.target.value.replace(/\D/g, ''))}
@@ -228,16 +228,16 @@ function InviteContent() {
           )}
 
           <div className="flex flex-col gap-3">
-            <button 
-              type="submit" 
+            <button
+              type="submit"
               disabled={loading || code.length !== 6}
               className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl py-4 flex items-center justify-center gap-2 transition-all active:scale-95 shadow-xl shadow-emerald-500/20"
             >
               {loading ? <Loader2 className="animate-spin" /> : <ShieldCheck size={20} />}
               Confirmar e Ativar Conta
             </button>
-            <button 
-              type="button" 
+            <button
+              type="button"
               onClick={() => setStep(1)}
               className="text-slate-500 hover:text-slate-300 text-sm flex items-center justify-center gap-2 py-2"
             >
@@ -271,7 +271,7 @@ export default function ConvitePage() {
             <InviteContent />
           </Suspense>
         </div>
-        
+
         <p className="mt-12 text-center text-slate-600 text-xs">
           Sua segurança é nossa prioridade. Verificamos cada acesso.
         </p>

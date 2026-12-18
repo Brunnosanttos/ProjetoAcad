@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Dumbbell, ArrowLeft, Send, CheckCircle2 } from 'lucide-react';
 import Link from 'next/link';
+import { API_URL } from '@/config/api';
 
 export default function EsqueceuSenha() {
   const [email, setEmail] = useState('');
@@ -14,14 +15,14 @@ export default function EsqueceuSenha() {
     e.preventDefault();
     setLoading(true);
     setError('');
-    
+
     try {
-      const res = await fetch('http://localhost:3001/auth/forgot-password', {
+      const res = await fetch(`${API_URL}/auth/forgot-password`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email }),
       });
-      
+
       if (res.ok) {
         setSent(true);
       } else {
@@ -62,8 +63,8 @@ export default function EsqueceuSenha() {
               <form onSubmit={handleSubmit} className="space-y-6">
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-slate-300">E-mail de cadastro</label>
-                  <input 
-                    type="email" 
+                  <input
+                    type="email"
                     value={email}
                     onChange={e => setEmail(e.target.value)}
                     required
@@ -74,8 +75,8 @@ export default function EsqueceuSenha() {
 
                 {error && <p className="text-red-400 text-sm bg-red-400/10 p-3 rounded-lg border border-red-400/20">{error}</p>}
 
-                <button 
-                  type="submit" 
+                <button
+                  type="submit"
                   disabled={loading}
                   className="w-full bg-gradient-to-r from-brand to-brand-dark text-white font-semibold rounded-xl px-4 py-3 flex items-center justify-center gap-2 hover:opacity-90 active:scale-[0.98] transition-all disabled:opacity-50 shadow-lg shadow-brand/10"
                 >
@@ -99,8 +100,8 @@ export default function EsqueceuSenha() {
             </div>
           )}
 
-          <Link 
-            href="/" 
+          <Link
+            href="/"
             className="mt-8 flex items-center justify-center gap-2 text-slate-400 hover:text-slate-100 transition-colors text-sm font-medium"
           >
             <ArrowLeft className="w-4 h-4" />

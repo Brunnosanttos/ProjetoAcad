@@ -16,9 +16,9 @@ import {
   Eye, 
   X, 
   LogOut,
-  LayoutGrid,
-  Menu
+  LayoutGrid
 } from 'lucide-react-native';
+import MainLayout from '../components/MainLayout';
 import * as ImagePicker from 'expo-image-picker';
 import { API_URL } from '../config/api';
 
@@ -32,7 +32,6 @@ export default function HomeScreen({ navigation }: any) {
   // Photo states
   const [showPhotoOptions, setShowPhotoOptions] = useState(false);
   const [showFullPhoto, setShowFullPhoto] = useState(false);
-  const [showMenu, setShowMenu] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
 
   const [photoTimestamp, setPhotoTimestamp] = useState(Date.now());
@@ -133,7 +132,6 @@ export default function HomeScreen({ navigation }: any) {
   const handleLogout = async () => {
     try {
       await AsyncStorage.multiRemove(['token', 'user']);
-      setShowMenu(false);
       navigation.reset({
         index: 0,
         routes: [{ name: 'Login' }],
@@ -220,21 +218,7 @@ export default function HomeScreen({ navigation }: any) {
     : `https://api.dicebear.com/7.x/initials/svg?seed=${user?.name}&backgroundColor=1e3a5f`;
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#020617' }}>
-      <View style={styles.topBar}>
-        <View style={styles.topBarLeft}>
-          <View style={styles.topBarIcon}><Dumbbell size={18} color="#fff" /></View>
-          <Text style={styles.topBarTitle}>Área do <Text style={{ color: '#3b82f6' }}>Aluno</Text></Text>
-        </View>
-        <TouchableOpacity style={{ flexDirection: 'row', alignItems: 'center' }} onPress={() => setShowMenu(true)}>
-          <View style={styles.menuIcon}>
-            <View style={styles.menuLine} />
-            <View style={[styles.menuLine, { width: 15 }]} />
-            <View style={styles.menuLine} />
-          </View>
-        </TouchableOpacity>
-      </View>
-
+    <MainLayout navigation={navigation} currentRoute="Home">
       <ScrollView style={styles.container} showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
         <View style={styles.profileSection}>
           <TouchableOpacity style={styles.avatarWrapper} onPress={() => setShowPhotoOptions(true)}>
@@ -362,51 +346,7 @@ export default function HomeScreen({ navigation }: any) {
         <View style={{ height: 40 }} />
       </ScrollView>
 
-      {/* Navigation Menu Modal */}
-      <Modal visible={showMenu} transparent={false} animationType="slide" onRequestClose={() => setShowMenu(false)}>
-        <View style={styles.menuModalContainer}>
-          <View style={styles.menuHeader}>
-            <View style={styles.topBarLeft}>
-              <View style={styles.topBarIcon}><Dumbbell size={18} color="#fff" /></View>
-              <Text style={styles.topBarTitle}>Área do <Text style={{ color: '#3b82f6' }}>Aluno</Text></Text>
-            </View>
-            <TouchableOpacity onPress={() => setShowMenu(false)}>
-              <X size={28} color="#fff" />
-            </TouchableOpacity>
-          </View>
-
-          <View style={styles.menuContent}>
-            <TouchableOpacity style={[styles.menuItem, styles.activeMenuItem]} onPress={() => setShowMenu(false)}>
-              <LayoutGrid size={22} color="#fff" />
-              <Text style={styles.menuItemText}>Início</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity style={styles.menuItem} onPress={() => { setShowMenu(false); navigation.navigate('Treinos'); }}>
-              <Dumbbell size={22} color="#64748b" />
-              <Text style={styles.menuItemTextInactive}>Meu Treino</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity style={styles.menuItem} onPress={() => { setShowMenu(false); navigation.navigate('Dieta'); }}>
-              <Apple size={22} color="#64748b" />
-              <Text style={styles.menuItemTextInactive}>Minha Dieta</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity style={styles.menuItem} onPress={() => { setShowMenu(false); navigation.navigate('Evolução'); }}>
-              <TrendingUp size={22} color="#64748b" />
-              <Text style={styles.menuItemTextInactive}>Evolução</Text>
-            </TouchableOpacity>
-
-            <View style={{ height: 40 }} />
-
-            <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
-              <LogOut size={22} color="#ef4444" />
-              <Text style={styles.logoutText}>Sair da Conta</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
-
-      {/* Modals from before remain the same */}
+      {/* Photo Options Modal */}
       <Modal visible={showPhotoOptions} transparent={true} animationType="fade" onRequestClose={() => setShowPhotoOptions(false)}>
         <TouchableOpacity style={styles.modalOverlay} activeOpacity={1} onPress={() => setShowPhotoOptions(false)}>
           <View style={styles.optionsCard}>
@@ -430,28 +370,14 @@ export default function HomeScreen({ navigation }: any) {
            <Image source={{ uri: avatarUrl }} style={styles.fullPhoto} resizeMode="contain" />
         </View>
       </Modal>
-    </View>
+    </MainLayout>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
   content: { paddingBottom: 40 },
-  topBar: { 
-    height: 70, 
-    flexDirection: 'row', 
-    justifyContent: 'space-between', 
-    alignItems: 'center', 
-    paddingHorizontal: 24, 
-    backgroundColor: '#020617',
-    borderBottomWidth: 1, 
-    borderBottomColor: '#1e293b50' 
-  },
   topBarLeft: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  topBarIcon: { width: 36, height: 36, backgroundColor: '#3b82f6', borderRadius: 10, justifyContent: 'center', alignItems: 'center' },
-  topBarTitle: { color: '#fff', fontSize: 20, fontWeight: 'bold' },
-  menuIcon: { gap: 4, alignItems: 'flex-end' },
-  menuLine: { width: 22, height: 2, backgroundColor: '#fff', borderRadius: 1 },
 
   profileSection: { paddingHorizontal: 24, paddingTop: 32, flexDirection: 'row', alignItems: 'center', gap: 20 },
   avatarWrapper: { position: 'relative' },
@@ -488,20 +414,27 @@ const styles = StyleSheet.create({
     justifyContent: 'center', 
     alignItems: 'center', 
     gap: 12,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 5
+    ...Platform.select({
+      ios: {
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.2,
+        shadowRadius: 8,
+      },
+      android: {
+        elevation: 5,
+      }
+    })
   },
   whiteButtonText: { color: '#020617', fontSize: 18, fontWeight: 'bold' },
 
-  statsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, paddingHorizontal: 24, marginTop: 32 },
+  statsGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', paddingHorizontal: 24, marginTop: 32 },
   statCard: { 
-    width: (width - 60) / 2, 
+    width: '48%', 
     backgroundColor: '#0f172a', 
     borderRadius: 24, 
     padding: 18, 
+    marginBottom: 12,
     borderWidth: 1, 
     borderColor: '#1e293b' 
   },
@@ -581,37 +514,6 @@ const styles = StyleSheet.create({
   miniAvatar: { width: 32, height: 32, borderRadius: 10 },
   miniName: { color: '#fff', fontSize: 14, fontWeight: '600' },
 
-  menuModalContainer: { flex: 1, backgroundColor: '#020617', paddingTop: Platform.OS === 'ios' ? 50 : 20 },
-  menuHeader: { 
-    flexDirection: 'row', 
-    justifyContent: 'space-between', 
-    alignItems: 'center', 
-    paddingHorizontal: 24, 
-    height: 70,
-    borderBottomWidth: 1,
-    borderBottomColor: '#1e293b50'
-  },
-  menuContent: { padding: 24, gap: 12 },
-  menuItem: { 
-    flexDirection: 'row', 
-    alignItems: 'center', 
-    gap: 16, 
-    padding: 20, 
-    borderRadius: 20, 
-    backgroundColor: '#0f172a' 
-  },
-  activeMenuItem: { backgroundColor: '#3b82f6' },
-  menuItemText: { color: '#fff', fontSize: 18, fontWeight: 'bold' },
-  menuItemTextInactive: { color: '#64748b', fontSize: 18, fontWeight: '600' },
-  logoutButton: { 
-    flexDirection: 'row', 
-    alignItems: 'center', 
-    gap: 16, 
-    padding: 20, 
-    borderRadius: 20, 
-    backgroundColor: '#ef444410',
-    marginTop: 'auto'
-  },
   logoutText: { color: '#ef4444', fontSize: 18, fontWeight: 'bold' },
 
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.9)', justifyContent: 'center', alignItems: 'center', padding: 24 },

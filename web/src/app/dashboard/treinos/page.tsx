@@ -23,7 +23,7 @@ export default function TreinosPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedTreino, setSelectedTreino] = useState<any>(null);
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
-  
+
   // Create Form State
   const [nome, setNome] = useState('');
   const [descricao, setDescricao] = useState('');
@@ -88,7 +88,7 @@ export default function TreinosPage() {
       Toast.fire({ icon: 'warning', title: 'Preencha o nome e adicione exercícios.' });
       return;
     }
-    
+
     setSaving(true);
     try {
       const res = await fetch(`${API}/treinos`, {
@@ -170,8 +170,8 @@ export default function TreinosPage() {
           </h1>
           <p className="text-slate-400">Crie planilhas de exercícios para seus alunos.</p>
         </div>
-        
-        <button 
+
+        <button
           onClick={() => setIsModalOpen(true)}
           className="bg-brand hover:bg-brand-dark text-white px-4 py-2.5 rounded-xl font-medium flex items-center gap-2 transition-all shadow-lg shadow-brand/20 active:scale-95"
         >
@@ -183,7 +183,7 @@ export default function TreinosPage() {
       <div className="flex items-center gap-4 glass-panel p-2 rounded-xl">
         <div className="relative flex-1">
           <Search className="w-5 h-5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-          <input 
+          <input
             type="text"
             placeholder="Buscar treinos salvos..."
             value={search}
@@ -199,7 +199,7 @@ export default function TreinosPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          <button 
+          <button
             onClick={() => setIsModalOpen(true)}
             className="glass-card border-dashed border-2 border-slate-700 hover:border-brand hover:bg-brand/5 flex flex-col items-center justify-center p-8 rounded-2xl transition-all h-[220px] group text-slate-400 hover:text-brand"
           >
@@ -210,8 +210,8 @@ export default function TreinosPage() {
           </button>
 
           {filteredTreinos.map((treino) => (
-            <div 
-              key={treino.id} 
+            <div
+              key={treino.id}
               onClick={() => handleViewTreino(treino.id)}
               className="glass-card rounded-2xl p-6 flex flex-col justify-between h-[220px] group hover:-translate-y-1 hover:shadow-xl hover:shadow-brand/10 transition-all cursor-pointer"
             >
@@ -220,7 +220,7 @@ export default function TreinosPage() {
                   <span className="px-3 py-1 bg-slate-800 text-slate-300 text-xs font-medium rounded-full border border-white/5">
                     {treino.descricao || 'Treino'}
                   </span>
-                  <button 
+                  <button
                     onClick={(e) => handleDeleteTreino(treino.id, e)}
                     className="p-1.5 hover:bg-red-500/20 text-slate-500 hover:text-red-400 rounded-lg transition-all"
                   >
@@ -232,7 +232,7 @@ export default function TreinosPage() {
                   <Dumbbell className="w-4 h-4" /> {treino._count?.exercicios || 0} exercícios cadastrados
                 </p>
               </div>
-              
+
               <div className="flex items-center justify-between border-t border-white/5 pt-4 mt-4">
                 <span className="text-xs text-slate-500">Criado {new Date(treino.created_at || Date.now()).toLocaleDateString('pt-BR')}</span>
                 <div className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center group-hover:bg-brand group-hover:text-white text-slate-400 transition-colors">
@@ -261,8 +261,8 @@ export default function TreinosPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-2 block">Nome do Treino</label>
-                  <input 
-                    type="text" 
+                  <input
+                    type="text"
                     value={nome}
                     onChange={e => setNome(e.target.value)}
                     placeholder="Ex: Peito e Tríceps A"
@@ -271,8 +271,8 @@ export default function TreinosPage() {
                 </div>
                 <div>
                   <label className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-2 block">Descrição / Tipo</label>
-                  <input 
-                    type="text" 
+                  <input
+                    type="text"
                     value={descricao}
                     onChange={e => setDescricao(e.target.value)}
                     placeholder="Ex: Hipertrofia"
@@ -290,8 +290,8 @@ export default function TreinosPage() {
                 {/* Ex Search */}
                 <div className="relative">
                   <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
-                  <input 
-                    type="text" 
+                  <input
+                    type="text"
                     placeholder="Pesquisar exercício base..."
                     value={exSearch}
                     onChange={e => { setExSearch(e.target.value); searchExercicios(e.target.value); }}
@@ -300,7 +300,7 @@ export default function TreinosPage() {
                   {exResults.length > 0 ? (
                     <div className="absolute top-full left-0 right-0 mt-2 bg-slate-900 border border-white/10 rounded-xl shadow-2xl z-10 max-h-48 overflow-y-auto divide-y divide-white/5">
                       {exResults.map(ex => (
-                        <button 
+                        <button
                           key={ex.id}
                           type="button"
                           onClick={() => handleAddExercicio(ex)}
@@ -339,7 +339,7 @@ export default function TreinosPage() {
                           <span className="w-6 h-6 bg-brand/20 text-brand rounded-lg flex items-center justify-center text-[10px]">{idx + 1}</span>
                           {ex.nome}
                         </span>
-                        <button 
+                        <button
                           type="button"
                           onClick={() => setSelectedExercicios(selectedExercicios.filter(e => e.id !== ex.id))}
                           className="text-red-400 hover:text-red-300 p-1"
@@ -350,8 +350,8 @@ export default function TreinosPage() {
                       <div className="grid grid-cols-3 gap-3">
                         <div>
                           <label className="text-[10px] text-slate-500 block mb-1">Séries</label>
-                          <input 
-                            type="number" 
+                          <input
+                            type="number"
                             value={ex.series}
                             onChange={e => {
                               const newArr = [...selectedExercicios];
@@ -363,8 +363,8 @@ export default function TreinosPage() {
                         </div>
                         <div>
                           <label className="text-[10px] text-slate-500 block mb-1">Reps</label>
-                          <input 
-                            type="text" 
+                          <input
+                            type="text"
                             value={ex.repeticoes}
                             onChange={e => {
                               const newArr = [...selectedExercicios];
@@ -376,8 +376,8 @@ export default function TreinosPage() {
                         </div>
                         <div>
                           <label className="text-[10px] text-slate-500 block mb-1">Carga</label>
-                          <input 
-                            type="text" 
+                          <input
+                            type="text"
                             value={ex.carga}
                             onChange={e => {
                               const newArr = [...selectedExercicios];
@@ -400,14 +400,14 @@ export default function TreinosPage() {
               </div>
 
               <div className="flex gap-4 pt-4 border-t border-white/5">
-                <button 
-                  type="button" 
+                <button
+                  type="button"
                   onClick={() => setIsModalOpen(false)}
                   className="flex-1 py-3 border border-white/10 rounded-xl font-bold text-slate-400 hover:bg-white/5 transition-colors"
                 >
                   Cancelar
                 </button>
-                <button 
+                <button
                   type="submit"
                   disabled={saving}
                   className="flex-1 py-3 bg-brand hover:bg-brand-dark text-white rounded-xl font-bold flex items-center justify-center gap-2 transition-all shadow-lg shadow-brand/20"
@@ -465,7 +465,7 @@ export default function TreinosPage() {
             </div>
 
             <div className="p-6 bg-white/[0.02] border-t border-white/5">
-              <button 
+              <button
                 onClick={() => setIsDetailModalOpen(false)}
                 className="w-full py-3 bg-slate-800 hover:bg-slate-700 text-white rounded-xl font-bold transition-colors"
               >

@@ -65,12 +65,12 @@ export default function AlunoPerfilPage() {
   const [showAvaliacaoForm, setShowAvaliacaoForm] = useState(false);
   const [protocolo, setProtocolo] = useState('Pollock 7');
   const [medidas, setMedidas] = useState<any>({
-    peso: '', altura: '', pescoco: '', ombro: '', torax: '', cintura: '', 
-    abdome: '', quadril: '', braco_dir: '', braco_esq: '', antebraco_dir: '', 
+    peso: '', altura: '', pescoco: '', ombro: '', torax: '', cintura: '',
+    abdome: '', quadril: '', braco_dir: '', braco_esq: '', antebraco_dir: '',
     antebraco_esq: '', coxa_dir: '', coxa_esq: '', panturrilha_dir: '', panturrilha_esq: ''
   });
   const [dobras, setDobras] = useState<any>({
-    dobra_tricipital: '', dobra_subescapular: '', dobra_suprailiaca: '', 
+    dobra_tricipital: '', dobra_subescapular: '', dobra_suprailiaca: '',
     dobra_abdominal: '', dobra_peitoral: '', dobra_axilar_media: '', dobra_coxa: ''
   });
   const [manualBf, setManualBf] = useState('');
@@ -103,8 +103,8 @@ export default function AlunoPerfilPage() {
     }
   }
 
-  useEffect(() => { 
-    fetchAluno(); 
+  useEffect(() => {
+    fetchAluno();
     fetchNutriGoal();
     Fancybox.bind("[data-fancybox]", {
       // Custom options
@@ -122,9 +122,9 @@ export default function AlunoPerfilPage() {
         activity: nutriGoal.activity_level || 1.2
       });
     } else if (aluno && !calcData.weight && !calcData.height) {
-       const evolucoes = aluno.evolucoes || [];
-       const p = evolucoes.length > 0 ? evolucoes[evolucoes.length - 1].peso : aluno.peso_atual;
-       if (p) setCalcData(prev => ({ ...prev, weight: String(Math.round(p)) }));
+      const evolucoes = aluno.evolucoes || [];
+      const p = evolucoes.length > 0 ? evolucoes[evolucoes.length - 1].peso : aluno.peso_atual;
+      if (p) setCalcData(prev => ({ ...prev, weight: String(Math.round(p)) }));
     }
   }, [nutriGoal, aluno]);
 
@@ -200,9 +200,9 @@ export default function AlunoPerfilPage() {
   };
 
   const handleAddFood = async () => {
-    if (!foodResult || !aluno?.dietas?.[0]) { 
-      Toast.fire({ icon: 'warning', title: 'Aluno sem dieta vinculada.' }); 
-      return; 
+    if (!foodResult || !aluno?.dietas?.[0]) {
+      Toast.fire({ icon: 'warning', title: 'Aluno sem dieta vinculada.' });
+      return;
     }
     setIsAdding(true);
     try {
@@ -212,10 +212,10 @@ export default function AlunoPerfilPage() {
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token()}` },
         body: JSON.stringify({ alimento_id: foodResult.id, quantidade: Number(quantity) })
       });
-      if (res.ok) { 
-        setFoodResult(null); 
-        setFoodQuery(''); 
-        fetchAluno(); 
+      if (res.ok) {
+        setFoodResult(null);
+        setFoodQuery('');
+        fetchAluno();
         Toast.fire({ icon: 'success', title: 'Alimento adicionado!' });
       }
     } catch { Toast.fire({ icon: 'error', title: 'Erro ao adicionar.' }); }
@@ -287,7 +287,7 @@ export default function AlunoPerfilPage() {
     setSavingEvo(true);
     try {
       let photoUrls: string[] = [];
-      
+
       // 1. Upload photos first if any
       if (avaliacaoPhotos.length > 0) {
         setIsUploadingAvaliacao(true);
@@ -307,14 +307,14 @@ export default function AlunoPerfilPage() {
       }
 
       // 2. Map measures safely (only if not empty)
-      const cleanMedidas = Object.keys(medidas).reduce((acc: any, k) => { 
-        if (medidas[k] !== '') acc[k] = Number(medidas[k]); 
-        return acc; 
+      const cleanMedidas = Object.keys(medidas).reduce((acc: any, k) => {
+        if (medidas[k] !== '') acc[k] = Number(medidas[k]);
+        return acc;
       }, {});
-      
-      const cleanDobras = Object.keys(dobras).reduce((acc: any, k) => { 
-        if (dobras[k] !== '') acc[k] = Number(dobras[k]); 
-        return acc; 
+
+      const cleanDobras = Object.keys(dobras).reduce((acc: any, k) => {
+        if (dobras[k] !== '') acc[k] = Number(dobras[k]);
+        return acc;
       }, {});
 
       const res = await fetch(`${API}/avaliacoes`, {
@@ -356,10 +356,10 @@ export default function AlunoPerfilPage() {
       const res = await fetch(`${API}/nutricao/calcular-tdee/${id}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token()}` },
-        body: JSON.stringify({ 
-          weight: Number(calcData.weight), 
-          height: Number(calcData.height), 
-          activity_level: Number(calcData.activity) 
+        body: JSON.stringify({
+          weight: Number(calcData.weight),
+          height: Number(calcData.height),
+          activity_level: Number(calcData.activity)
         })
       });
       if (res.ok) {
@@ -434,9 +434,9 @@ export default function AlunoPerfilPage() {
       } else {
         Toast.fire({ icon: 'error', title: 'Erro ao subir arquivo.' });
       }
-    } catch (err) { 
+    } catch (err) {
       console.error(err);
-      Toast.fire({ icon: 'error', title: 'Erro ao carregar foto.' }); 
+      Toast.fire({ icon: 'error', title: 'Erro ao carregar foto.' });
     }
     finally { setIsUploadingProfile(false); }
   };
@@ -498,17 +498,17 @@ export default function AlunoPerfilPage() {
     <div className="text-center text-slate-400 pt-20">Aluno não encontrado.</div>
   );
 
-  const dieta      = aluno?.dietas?.[0];
-  const alimentos  = dieta?.alimentos || [];
-  const evolucoes  = aluno?.evolucoes || [];
+  const dieta = aluno?.dietas?.[0];
+  const alimentos = dieta?.alimentos || [];
+  const evolucoes = aluno?.evolucoes || [];
   const avaliacoes = aluno?.avaliacoes_fisicas || [];
-  const treinos    = aluno?.treinos_vinculados || [];
+  const treinos = aluno?.treinos_vinculados || [];
 
   const latestAvaliacao = [...avaliacoes].sort((a, b) => new Date(b.data).getTime() - new Date(a.data).getTime())[0] || null;
-  const latestEvolucao  = [...evolucoes].sort((a, b) => new Date(b.data).getTime() - new Date(a.data).getTime())[0] || null;
+  const latestEvolucao = [...evolucoes].sort((a, b) => new Date(b.data).getTime() - new Date(a.data).getTime())[0] || null;
 
   const currentPeso = latestAvaliacao?.peso || latestEvolucao?.peso || aluno?.peso_atual || '—';
-  const currentBf   = latestAvaliacao?.percentual_gordura || latestEvolucao?.medidas?.bf || aluno?.bf_atual || '—';
+  const currentBf = latestAvaliacao?.percentual_gordura || latestEvolucao?.medidas?.bf || aluno?.bf_atual || '—';
 
 
 
@@ -610,9 +610,9 @@ export default function AlunoPerfilPage() {
               <p className="text-sm text-slate-500">Nenhum alimento cadastrado ainda.</p>
             ) : (
               <div className="space-y-3">
-                {[{label:'Calorias',val:Math.round(totalKcal),unit:'kcal',color:'text-orange-400',icon:Flame},{label:'Proteína',val:Math.round(totalProt),unit:'g',color:'text-emerald-400',icon:Beef},{label:'Carboidrato',val:Math.round(totalCarb),unit:'g',color:'text-blue-400',icon:Wheat},{label:'Gordura',val:Math.round(totalGord),unit:'g',color:'text-yellow-400',icon:Egg}].map(m => (
+                {[{ label: 'Calorias', val: Math.round(totalKcal), unit: 'kcal', color: 'text-orange-400', icon: Flame }, { label: 'Proteína', val: Math.round(totalProt), unit: 'g', color: 'text-emerald-400', icon: Beef }, { label: 'Carboidrato', val: Math.round(totalCarb), unit: 'g', color: 'text-blue-400', icon: Wheat }, { label: 'Gordura', val: Math.round(totalGord), unit: 'g', color: 'text-yellow-400', icon: Egg }].map(m => (
                   <div key={m.label} className="flex items-center justify-between">
-                    <span className="text-sm text-slate-400 flex items-center gap-1.5"><m.icon className={`w-3.5 h-3.5 ${m.color}`}/>{m.label}</span>
+                    <span className="text-sm text-slate-400 flex items-center gap-1.5"><m.icon className={`w-3.5 h-3.5 ${m.color}`} />{m.label}</span>
                     <span className={`font-bold ${m.color}`}>{m.val} <span className="text-xs font-normal text-slate-500">{m.unit}</span></span>
                   </div>
                 ))}
@@ -644,7 +644,7 @@ export default function AlunoPerfilPage() {
           <div className="glass-card rounded-2xl p-5 space-y-4">
             <h3 className="font-semibold text-slate-200 flex items-center gap-2"><Scale className="w-4 h-4 text-accent" />Dados do Aluno</h3>
             <div className="space-y-3">
-              {[{label:'E-mail',val:aluno.user?.email},{label:'Objetivo',val:aluno.objetivo||'—'},{label:'Peso Inicial',val:aluno.peso_atual?`${aluno.peso_atual} kg`:'—'},{label:'BF Inicial',val:aluno.bf_atual?`${aluno.bf_atual}%`:'—'},{label:'Registros',val:`${evolucoes.length} check-ins`},{label:'Alimentos',val:`${alimentos.length} na dieta`}].map(item => (
+              {[{ label: 'E-mail', val: aluno.user?.email }, { label: 'Objetivo', val: aluno.objetivo || '—' }, { label: 'Peso Inicial', val: aluno.peso_atual ? `${aluno.peso_atual} kg` : '—' }, { label: 'BF Inicial', val: aluno.bf_atual ? `${aluno.bf_atual}%` : '—' }, { label: 'Registros', val: `${evolucoes.length} check-ins` }, { label: 'Alimentos', val: `${alimentos.length} na dieta` }].map(item => (
                 <div key={item.label} className="flex justify-between items-center">
                   <span className="text-xs text-slate-500">{item.label}</span>
                   <span className="text-sm font-medium text-slate-300 truncate max-w-[150px]">{item.val}</span>
@@ -665,7 +665,7 @@ export default function AlunoPerfilPage() {
                 <h3 className="font-bold text-lg text-white flex items-center gap-2">
                   <Target className="w-5 h-5 text-brand" /> Metas Nutricionais
                 </h3>
-                <button 
+                <button
                   onClick={handleSaveNutriGoal}
                   className="px-4 py-2 bg-brand text-white rounded-xl text-sm font-bold hover:bg-brand-dark transition-all"
                 >
@@ -680,28 +680,28 @@ export default function AlunoPerfilPage() {
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-1">
                       <label className="text-[10px] text-slate-500 uppercase font-bold">Peso (kg)</label>
-                      <input 
-                        type="number" 
-                        value={calcData.weight} 
-                        onChange={e => setCalcData({...calcData, weight: e.target.value})}
-                        className="w-full bg-slate-900 border border-white/10 rounded-lg px-3 py-2 text-sm outline-none focus:border-brand" 
+                      <input
+                        type="number"
+                        value={calcData.weight}
+                        onChange={e => setCalcData({ ...calcData, weight: e.target.value })}
+                        className="w-full bg-slate-900 border border-white/10 rounded-lg px-3 py-2 text-sm outline-none focus:border-brand"
                       />
                     </div>
                     <div className="space-y-1">
                       <label className="text-[10px] text-slate-500 uppercase font-bold">Altura (cm)</label>
-                      <input 
-                        type="number" 
-                        value={calcData.height} 
-                        onChange={e => setCalcData({...calcData, height: e.target.value})}
-                        className="w-full bg-slate-900 border border-white/10 rounded-lg px-3 py-2 text-sm outline-none focus:border-brand" 
+                      <input
+                        type="number"
+                        value={calcData.height}
+                        onChange={e => setCalcData({ ...calcData, height: e.target.value })}
+                        className="w-full bg-slate-900 border border-white/10 rounded-lg px-3 py-2 text-sm outline-none focus:border-brand"
                       />
                     </div>
                   </div>
                   <div className="space-y-1">
                     <label className="text-[10px] text-slate-500 uppercase font-bold">Nível de Atividade</label>
-                    <select 
+                    <select
                       value={calcData.activity}
-                      onChange={e => setCalcData({...calcData, activity: Number(e.target.value)})}
+                      onChange={e => setCalcData({ ...calcData, activity: Number(e.target.value) })}
                       className="w-full bg-slate-900 border border-white/10 rounded-lg px-3 py-2 text-sm outline-none focus:border-brand"
                     >
                       <option value={1.2}>Sedentário (Pouco/Sem exercício)</option>
@@ -711,14 +711,14 @@ export default function AlunoPerfilPage() {
                       <option value={1.9}>Extremamente Ativo (Atleta/Trabalho pesado)</option>
                     </select>
                   </div>
-                  <button 
+                  <button
                     onClick={handleCalculateTDEE}
                     disabled={isCalculatingTDEE}
                     className="w-full py-2 bg-slate-800 text-slate-200 rounded-lg text-xs font-bold hover:bg-slate-700 transition-all flex items-center justify-center gap-2"
                   >
                     {isCalculatingTDEE ? <Loader2 className="w-3 h-3 animate-spin" /> : 'Calcular TDEE & BMR'}
                   </button>
-                  
+
                   {nutriGoal?.tdee && (
                     <div className="p-3 bg-brand/5 border border-brand/10 rounded-xl flex justify-between items-center animate-in zoom-in-95">
                       <div>
@@ -742,40 +742,40 @@ export default function AlunoPerfilPage() {
                         Calorias Alvo
                         <span className="text-brand">{nutriGoal?.target_calories || 0} kcal</span>
                       </label>
-                      <input 
-                        type="range" 
+                      <input
+                        type="range"
                         min="1000" max="5000" step="50"
                         value={nutriGoal?.target_calories || 2000}
-                        onChange={e => setNutriGoal({...nutriGoal, target_calories: Number(e.target.value)})}
+                        onChange={e => setNutriGoal({ ...nutriGoal, target_calories: Number(e.target.value) })}
                         className="w-full accent-brand"
                       />
                     </div>
                     <div className="grid grid-cols-3 gap-3">
                       <div className="space-y-1">
                         <label className="text-[10px] text-emerald-500 uppercase font-bold">Prot (g)</label>
-                        <input 
-                          type="number" 
+                        <input
+                          type="number"
                           value={nutriGoal?.target_protein || ''}
-                          onChange={e => setNutriGoal({...nutriGoal, target_protein: Number(e.target.value)})}
-                          className="w-full bg-slate-900 border border-white/10 rounded-lg px-3 py-2 text-sm outline-none focus:border-emerald-500/50" 
+                          onChange={e => setNutriGoal({ ...nutriGoal, target_protein: Number(e.target.value) })}
+                          className="w-full bg-slate-900 border border-white/10 rounded-lg px-3 py-2 text-sm outline-none focus:border-emerald-500/50"
                         />
                       </div>
                       <div className="space-y-1">
                         <label className="text-[10px] text-blue-500 uppercase font-bold">Carb (g)</label>
-                        <input 
-                          type="number" 
+                        <input
+                          type="number"
                           value={nutriGoal?.target_carbs || ''}
-                          onChange={e => setNutriGoal({...nutriGoal, target_carbs: Number(e.target.value)})}
-                          className="w-full bg-slate-900 border border-white/10 rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-500/50" 
+                          onChange={e => setNutriGoal({ ...nutriGoal, target_carbs: Number(e.target.value) })}
+                          className="w-full bg-slate-900 border border-white/10 rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-500/50"
                         />
                       </div>
                       <div className="space-y-1">
                         <label className="text-[10px] text-yellow-500 uppercase font-bold">Gord (g)</label>
-                        <input 
-                          type="number" 
+                        <input
+                          type="number"
                           value={nutriGoal?.target_fats || ''}
-                          onChange={e => setNutriGoal({...nutriGoal, target_fats: Number(e.target.value)})}
-                          className="w-full bg-slate-900 border border-white/10 rounded-lg px-3 py-2 text-sm outline-none focus:border-yellow-500/50" 
+                          onChange={e => setNutriGoal({ ...nutriGoal, target_fats: Number(e.target.value) })}
+                          className="w-full bg-slate-900 border border-white/10 rounded-lg px-3 py-2 text-sm outline-none focus:border-yellow-500/50"
                         />
                       </div>
                     </div>
@@ -789,7 +789,7 @@ export default function AlunoPerfilPage() {
               <div className="p-4 border-b border-white/5 flex justify-between items-center bg-white/[0.02]">
                 <h3 className="font-semibold text-slate-200">Alimentos Prescritos</h3>
                 <div className="flex gap-4">
-                  <span className="text-xs text-slate-500 flex items-center gap-1"><Flame className="w-3 h-3"/> {Math.round(totalKcal)} / {nutriGoal?.target_calories || 0} kcal</span>
+                  <span className="text-xs text-slate-500 flex items-center gap-1"><Flame className="w-3 h-3" /> {Math.round(totalKcal)} / {nutriGoal?.target_calories || 0} kcal</span>
                 </div>
               </div>
               {alimentos.length === 0 ? (
@@ -891,7 +891,7 @@ export default function AlunoPerfilPage() {
               {showSuggestions && suggestions.length > 0 && (
                 <div className="absolute top-full left-0 right-0 mt-1 bg-slate-900 border border-white/10 rounded-xl shadow-2xl z-50 overflow-hidden divide-y divide-white/5 animate-in fade-in slide-in-from-top-1 duration-150">
                   {suggestions.map(s => (
-                    <button 
+                    <button
                       key={s.id}
                       type="button"
                       onClick={() => {
@@ -912,7 +912,7 @@ export default function AlunoPerfilPage() {
               <button onClick={handleFoodSearch} disabled={isSearching} className="flex-1 bg-brand hover:bg-brand-dark text-white rounded-lg py-2 text-sm font-bold transition-colors flex items-center justify-center gap-2">
                 {isSearching ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Search className="w-4 h-4" />Pesquisar</>}
               </button>
-              <button 
+              <button
                 onClick={fetchAllAlimentos}
                 className="bg-slate-800 text-slate-300 px-3 py-2 rounded-lg font-bold text-sm hover:bg-slate-700 transition-all border border-white/5"
                 title="Ver Banco de Alimentos"
@@ -948,8 +948,8 @@ export default function AlunoPerfilPage() {
         <div className="space-y-6">
           <div className="flex justify-between items-center">
             <h2 className="text-lg font-semibold text-slate-200">Protocolos & Medidas</h2>
-            <button 
-              onClick={() => setShowAvaliacaoForm(!showAvaliacaoForm)} 
+            <button
+              onClick={() => setShowAvaliacaoForm(!showAvaliacaoForm)}
               className="flex items-center gap-2 px-4 py-2 bg-brand hover:bg-brand-dark text-white rounded-xl text-sm font-medium transition-colors shadow-lg shadow-brand/20"
             >
               <Plus className="w-4 h-4" />Nova Avaliação Profissional
@@ -965,7 +965,7 @@ export default function AlunoPerfilPage() {
                 </div>
                 <div className="flex items-center gap-3">
                   <label className="text-xs font-bold text-slate-400 uppercase">Protocolo:</label>
-                  <select 
+                  <select
                     value={protocolo}
                     onChange={e => setProtocolo(e.target.value)}
                     className="bg-slate-900 border border-white/10 rounded-lg px-3 py-2 text-xs font-bold text-brand outline-none focus:border-brand"
@@ -985,22 +985,22 @@ export default function AlunoPerfilPage() {
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                     <div className="space-y-1">
                       <label className="text-xs text-slate-300 font-bold uppercase">Peso (kg) *</label>
-                      <input 
+                      <input
                         type="number" step="0.1" required
-                        value={medidas.peso} 
-                        onChange={e => setMedidas({...medidas, peso: e.target.value})}
+                        value={medidas.peso}
+                        onChange={e => setMedidas({ ...medidas, peso: e.target.value })}
                         placeholder="Ex: 85.5"
-                        className="w-full bg-slate-900 border border-white/10 rounded-xl px-4 py-3 text-lg font-bold text-white outline-none focus:border-brand" 
+                        className="w-full bg-slate-900 border border-white/10 rounded-xl px-4 py-3 text-lg font-bold text-white outline-none focus:border-brand"
                       />
                     </div>
                     <div className="space-y-1">
                       <label className="text-xs text-slate-300 font-bold uppercase">Altura (cm)</label>
-                      <input 
-                        type="number" step="1" 
-                        value={medidas.altura} 
-                        onChange={e => setMedidas({...medidas, altura: e.target.value})}
+                      <input
+                        type="number" step="1"
+                        value={medidas.altura}
+                        onChange={e => setMedidas({ ...medidas, altura: e.target.value })}
                         placeholder="Ex: 175"
-                        className="w-full bg-slate-900 border border-white/10 rounded-xl px-4 py-3 text-lg font-bold text-white outline-none focus:border-brand" 
+                        className="w-full bg-slate-900 border border-white/10 rounded-xl px-4 py-3 text-lg font-bold text-white outline-none focus:border-brand"
                       />
                     </div>
                     <div className="space-y-1">
@@ -1008,12 +1008,12 @@ export default function AlunoPerfilPage() {
                         Gordura (BF%)
                         <span className="text-[10px] text-slate-500 font-normal normal-case">Manual ou via dobras abaixo</span>
                       </label>
-                      <input 
-                        type="number" step="0.1" 
-                        value={manualBf} 
+                      <input
+                        type="number" step="0.1"
+                        value={manualBf}
                         onChange={e => setManualBf(e.target.value)}
                         placeholder="Ex: 15.4"
-                        className="w-full bg-slate-900 border border-white/10 rounded-xl px-4 py-3 text-lg font-bold text-accent outline-none focus:border-accent" 
+                        className="w-full bg-slate-900 border border-white/10 rounded-xl px-4 py-3 text-lg font-bold text-accent outline-none focus:border-accent"
                       />
                     </div>
                   </div>
@@ -1022,7 +1022,7 @@ export default function AlunoPerfilPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                   {/* Detalhes Antropométricos (Opcional) */}
                   <div className="space-y-4">
-                    <button 
+                    <button
                       type="button"
                       onClick={() => setShowMeasuresForm(!showMeasuresForm)}
                       className="w-full flex items-center justify-between text-xs font-black text-slate-500 uppercase tracking-widest border-l-2 border-slate-700 pl-2 hover:text-slate-300 transition-colors"
@@ -1035,11 +1035,11 @@ export default function AlunoPerfilPage() {
                         {['pescoco', 'ombro', 'torax', 'cintura', 'abdome', 'quadril', 'braco_dir', 'braco_esq', 'coxa_dir', 'coxa_esq', 'panturrilha_dir', 'panturrilha_esq'].map(field => (
                           <div key={field} className="space-y-1">
                             <label className="text-[10px] text-slate-500 uppercase font-bold">{field.replace('_', ' ')}</label>
-                            <input 
-                              type="number" step="0.1" 
-                              value={medidas[field]} 
-                              onChange={e => setMedidas({...medidas, [field]: e.target.value})}
-                              className="w-full bg-slate-900 border border-white/10 rounded-lg px-3 py-2 text-sm outline-none focus:border-brand" 
+                            <input
+                              type="number" step="0.1"
+                              value={medidas[field]}
+                              onChange={e => setMedidas({ ...medidas, [field]: e.target.value })}
+                              className="w-full bg-slate-900 border border-white/10 rounded-lg px-3 py-2 text-sm outline-none focus:border-brand"
                             />
                           </div>
                         ))}
@@ -1049,7 +1049,7 @@ export default function AlunoPerfilPage() {
 
                   {/* Dobras Cutâneas (Opcional) */}
                   <div className="space-y-4">
-                    <button 
+                    <button
                       type="button"
                       onClick={() => setShowFoldsForm(!showFoldsForm)}
                       className="w-full flex items-center justify-between text-xs font-black text-slate-500 uppercase tracking-widest border-l-2 border-slate-700 pl-2 hover:text-slate-300 transition-colors"
@@ -1065,11 +1065,11 @@ export default function AlunoPerfilPage() {
                         {['dobra_tricipital', 'dobra_subescapular', 'dobra_suprailiaca', 'dobra_abdominal', 'dobra_peitoral', 'dobra_axilar_media', 'dobra_coxa'].map(field => (
                           <div key={field} className="flex items-center justify-between gap-4 p-2 hover:bg-white/[0.02] rounded-lg transition-colors">
                             <label className="text-[10px] text-slate-400 uppercase font-bold">{field.replace('dobra_', '').replace('_', ' ')}</label>
-                            <input 
-                              type="number" step="0.1" 
-                              value={dobras[field]} 
-                              onChange={e => setDobras({...dobras, [field]: e.target.value})}
-                              className="w-20 bg-slate-900 border border-white/10 rounded-lg px-2 py-1 text-sm outline-none focus:border-brand text-right" 
+                            <input
+                              type="number" step="0.1"
+                              value={dobras[field]}
+                              onChange={e => setDobras({ ...dobras, [field]: e.target.value })}
+                              className="w-20 bg-slate-900 border border-white/10 rounded-lg px-2 py-1 text-sm outline-none focus:border-brand text-right"
                             />
                           </div>
                         ))}
@@ -1095,7 +1095,7 @@ export default function AlunoPerfilPage() {
                                 <Search className="w-6 h-6 text-white" />
                               </div>
                             </a>
-                            <button 
+                            <button
                               type="button"
                               onClick={() => {
                                 setAvaliacaoPhotos(avaliacaoPhotos.filter((_, idx) => idx !== i));
@@ -1112,8 +1112,8 @@ export default function AlunoPerfilPage() {
                         <label className="w-24 h-24 rounded-2xl border-2 border-dashed border-white/10 flex flex-col items-center justify-center cursor-pointer hover:border-brand/50 hover:bg-brand/5 transition-all group">
                           <Plus className="w-6 h-6 text-slate-500 group-hover:text-brand group-hover:scale-110 transition-all" />
                           <span className="text-[9px] text-slate-500 font-bold uppercase mt-1">Add Foto</span>
-                          <input 
-                            type="file" multiple accept="image/*" className="hidden" 
+                          <input
+                            type="file" multiple accept="image/*" className="hidden"
                             onChange={e => {
                               if (e.target.files) setAvaliacaoPhotos([...avaliacaoPhotos, ...Array.from(e.target.files)]);
                             }}
@@ -1127,7 +1127,7 @@ export default function AlunoPerfilPage() {
                     <h4 className="text-xs font-black text-slate-500 uppercase tracking-widest flex items-center gap-2">
                       <FileText className="w-4 h-4" /> Observações Técnicas
                     </h4>
-                    <textarea 
+                    <textarea
                       value={avaliacaoObs}
                       onChange={e => setAvaliacaoObs(e.target.value)}
                       placeholder="Relate como foi o treino, pontos de melhoria, etc..."
@@ -1158,8 +1158,8 @@ export default function AlunoPerfilPage() {
               <div className="glass-card p-12 rounded-2xl text-center text-slate-500">Nenhuma avaliação profissional registrada.</div>
             ) : (
               aluno.avaliacoes_fisicas.map((av: any) => (
-                <div 
-                  key={av.id} 
+                <div
+                  key={av.id}
                   onClick={() => setSelectedEvo(av)}
                   className="glass-card p-6 rounded-2xl border border-white/5 hover:border-brand/30 hover:bg-white/[0.02] cursor-pointer transition-all flex flex-col md:flex-row gap-6 group"
                 >
@@ -1214,7 +1214,7 @@ export default function AlunoPerfilPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {aluno.treinos_vinculados.map((tv: any) => (
                 <div key={tv.id} className="glass-card rounded-2xl p-6 relative group border border-white/5 hover:border-brand/30 transition-all">
-                  <button 
+                  <button
                     onClick={() => handleDesvincularTreino(tv.treino.id)}
                     className="absolute top-4 right-4 p-2 bg-red-500/10 text-red-400 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-500 hover:text-white"
                     title="Desvincular Treino"
@@ -1248,12 +1248,12 @@ export default function AlunoPerfilPage() {
               className="w-full bg-slate-900 border border-white/10 rounded-xl px-4 py-3 outline-none focus:border-brand transition-colors text-sm text-slate-200 placeholder-slate-600 resize-none"
             />
             <button
-              onClick={() => { 
-                setSavingObs(true); 
-                setTimeout(() => { 
-                  setSavingObs(false); 
-                  Toast.fire({ icon: 'success', title: 'Observações salvas!' }); 
-                }, 500); 
+              onClick={() => {
+                setSavingObs(true);
+                setTimeout(() => {
+                  setSavingObs(false);
+                  Toast.fire({ icon: 'success', title: 'Observações salvas!' });
+                }, 500);
               }}
               disabled={savingObs}
               className="bg-brand hover:bg-brand-dark text-white px-5 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 transition-colors"
@@ -1278,7 +1278,7 @@ export default function AlunoPerfilPage() {
             </div>
             <div className="p-6 overflow-y-auto divide-y divide-white/5">
               {foodList.map((al) => (
-                <button 
+                <button
                   key={al.id}
                   onClick={() => {
                     setFoodQuery(al.nome);
@@ -1333,12 +1333,12 @@ export default function AlunoPerfilPage() {
                       {isLinked ? (
                         <span className="text-xs font-bold text-emerald-500 bg-emerald-500/10 px-3 py-1 rounded-full uppercase">Vinculado</span>
                       ) : (
-                        <button 
+                        <button
                           onClick={() => handleVincularTreino(t.id)}
                           disabled={linkingTreino === t.id}
                           className="bg-brand hover:bg-brand-dark text-white px-4 py-2 rounded-lg text-sm font-bold transition-colors flex items-center gap-2"
                         >
-                          {linkingTreino === t.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Plus className="w-4 h-4"/> Vincular</>}
+                          {linkingTreino === t.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Plus className="w-4 h-4" /> Vincular</>}
                         </button>
                       )}
                     </div>
@@ -1359,7 +1359,7 @@ export default function AlunoPerfilPage() {
                 <h2 className="text-xl font-bold text-white">Detalhes da Avaliação</h2>
                 <p className="text-sm text-slate-500">{new Date(selectedEvo.data).toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' })}</p>
               </div>
-              <button 
+              <button
                 onClick={() => setSelectedEvo(null)}
                 className="p-2 hover:bg-white/10 rounded-full transition-colors text-slate-400"
               >
@@ -1391,7 +1391,7 @@ export default function AlunoPerfilPage() {
 
               {/* Perímetros e Dobras Detalhados (Collapsible) */}
               <div className="space-y-3">
-                <button 
+                <button
                   onClick={() => setShowModalMeasures(!showModalMeasures)}
                   className="w-full flex items-center justify-between p-4 bg-white/[0.02] border border-white/5 rounded-2xl hover:bg-white/[0.05] transition-all group"
                 >
@@ -1448,10 +1448,10 @@ export default function AlunoPerfilPage() {
                   </h3>
                   <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
                     {selectedEvo.fotos.map((foto: string, idx: number) => (
-                      <a 
-                        key={idx} 
-                        href={foto} 
-                        data-fancybox="modal-gallery" 
+                      <a
+                        key={idx}
+                        href={foto}
+                        data-fancybox="modal-gallery"
                         className="aspect-square rounded-xl overflow-hidden border border-white/10 hover:border-brand/50 transition-all hover:scale-[1.02]"
                       >
                         <img src={foto} className="w-full h-full object-cover" />
@@ -1476,7 +1476,7 @@ export default function AlunoPerfilPage() {
 
             {/* Footer Modal */}
             <div className="p-6 border-t border-white/5 bg-white/[0.02]">
-              <button 
+              <button
                 onClick={() => setSelectedEvo(null)}
                 className="w-full py-4 bg-slate-800 hover:bg-slate-700 text-white font-bold rounded-2xl transition-colors"
               >

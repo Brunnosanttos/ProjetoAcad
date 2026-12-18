@@ -4,6 +4,7 @@
   "main": "index.ts",
   "scripts": {
     "start": "expo start",
+    "tunnel": "set EXPO_PACKAGER_PROXY_URL=https://expofitpro.jrkrz.xyz && expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web"

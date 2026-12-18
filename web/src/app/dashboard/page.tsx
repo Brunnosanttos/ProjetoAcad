@@ -27,7 +27,7 @@ export default function Dashboard() {
         if (resAlunos.ok && resTreinos.ok) {
           const alunos = await resAlunos.json();
           const treinos = await resTreinos.json();
-          
+
           setStats({
             alunos: alunos.length,
             treinosAtivos: treinos.length,

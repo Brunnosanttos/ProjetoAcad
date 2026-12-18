@@ -2,11 +2,12 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { 
-  Dumbbell, ArrowRight, User, Mail, Lock, 
-  Eye, EyeOff, CheckCircle, Loader2, ArrowLeft 
+import {
+  Dumbbell, ArrowRight, User, Mail, Lock,
+  Eye, EyeOff, CheckCircle, Loader2, ArrowLeft
 } from 'lucide-react';
 import Link from 'next/link';
+import { API_URL } from '@/config/api';
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -52,7 +53,7 @@ export default function RegisterPage() {
 
     setLoading(true);
     try {
-      const res = await fetch('http://localhost:3001/users', {
+      const res = await fetch(`${API_URL}/users`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name, email, password, type: 'PERSONAL' }),
@@ -78,7 +79,7 @@ export default function RegisterPage() {
     setVerifying(true);
 
     try {
-      const res = await fetch('http://localhost:3001/auth/verify-email', {
+      const res = await fetch(`${API_URL}/auth/verify-email`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, code }),
@@ -102,7 +103,7 @@ export default function RegisterPage() {
   const handleResendCode = async () => {
     setError('');
     try {
-      const res = await fetch('http://localhost:3001/auth/resend-code', {
+      const res = await fetch(`${API_URL}/auth/resend-code`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email }),
@@ -186,8 +187,8 @@ export default function RegisterPage() {
               {step === 'register' ? 'Criar sua conta' : 'Verifique seu e-mail'}
             </h2>
             <p className="text-slate-400">
-              {step === 'register' 
-                ? 'Preencha os dados abaixo para começar gratuitamente.' 
+              {step === 'register'
+                ? 'Preencha os dados abaixo para começar gratuitamente.'
                 : `Enviamos um código de 6 dígitos para ${email}`}
             </p>
           </div>
@@ -324,13 +325,12 @@ export default function RegisterPage() {
                     onChange={e => setConfirmPassword(e.target.value)}
                     required
                     placeholder="Repita a senha"
-                    className={`w-full bg-slate-900 border rounded-xl py-3 pl-12 pr-4 outline-none transition-all text-slate-100 placeholder-slate-600 ${
-                      confirmPassword && confirmPassword !== password
+                    className={`w-full bg-slate-900 border rounded-xl py-3 pl-12 pr-4 outline-none transition-all text-slate-100 placeholder-slate-600 ${confirmPassword && confirmPassword !== password
                         ? 'border-red-500/50 focus:border-red-500'
                         : confirmPassword && confirmPassword === password
                           ? 'border-emerald-500/50 focus:border-emerald-500'
                           : 'border-slate-800 focus:border-brand'
-                    }`}
+                      }`}
                   />
                   {confirmPassword && confirmPassword === password && (
                     <CheckCircle className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-emerald-500" />
