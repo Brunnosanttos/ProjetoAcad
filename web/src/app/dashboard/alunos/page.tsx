@@ -95,9 +95,10 @@ export default function AlunosPage() {
   const handleResendInvite = async (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
     try {
+      const token = localStorage.getItem('fit_token');
       const res = await fetch(`${API}/alunos/${id}/reenviar-convite`, {
         method: 'POST',
-        headers: { Authorization: `Bearer ${token()}` }
+        headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
         const data = await res.json();
@@ -267,7 +268,7 @@ export default function AlunosPage() {
                 <div className="flex items-center justify-between mt-auto">
                   {isPending ? (
                     <button
-                      onClick={(e) => resendInvite(e, aluno.id)}
+                      onClick={(e) => handleResendInvite(aluno.id, e)}
                       className="text-[10px] font-bold text-amber-500 hover:text-amber-400 underline underline-offset-4"
                     >
                       Reenviar Convite
